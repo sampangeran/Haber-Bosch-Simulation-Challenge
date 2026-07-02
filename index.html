@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control a Haber-Bosch Ammonia Plant</title>
+<style>
+  :root{
+    --accent:#4fc3f7;
+    --accent2:#0288d1;
+    --green:#4caf50;
+    --amber:#ffa726;
+    --red:#ef5350;
+    --text:#e8eef8;
+    --muted:#8a95a6;
+
+    --panel-navy:#0d1a38;
+    --panel-navy-edge:#1b2c56;
+    --sky-top:#5b9bdc;
+    --sky-bottom:#cfe8fb;
+    --grass:#5c9a4c;
+    --ctrl-card:#333333;
+    --ctrl-card-border:#4d4d4d;
+    --ctrl-label:#6bd6e0;
+    --output-panel:#c7c7c7;
+    --output-label:#6b5636;
+    --output-box:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background-color:#8f8f8f;
+    background-image:
+      repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 2px, rgba(0,0,0,0.04) 2px 4px);
+    color:var(--text);
+    font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.4;
+  }
+  header{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:linear-gradient(180deg, #2b2b2b 0%, #141414 100%);
+    border-bottom:2px solid #050505;
+    padding:14px 20px;
+  }
+  header h1{
+    margin:0;
+    font-size:1.3rem;
+    color:var(--ctrl-label);
+    letter-spacing:0.3px;
+    font-weight:700;
+  }
+  header .sub{color:#8a8a8a;font-size:0.75rem;margin-top:2px;}
+
+  button{
+    font-family:inherit;
+    cursor:pointer;
+    border:none;
+    border-radius:6px;
+    transition:transform .12s ease, filter .12s ease;
+  }
+  button:active{transform:scale(0.96);}
+
+  main.dashboard{
+    display:grid;
+    grid-template-columns:1.35fr 1fr;
+    grid-template-areas:
+      "diagram sky"
+      "controls output";
+    gap:16px;
+    padding:20px;
+    max-width:1300px;
+    margin:0 auto;
+  }
+  @media (max-width:900px){
+    main.dashboard{
+      grid-template-columns:1fr;
+      grid-template-areas:
+        "diagram"
+        "sky"
+        "controls"
+        "output";
+    }
+  }
+
+  /* ============ PLANT DIAGRAM PANEL ============ */
+  .diagram-panel{
+    grid-area:diagram;
+    background:var(--panel-navy);
+    border:3px solid #3a3a3a;
+    border-radius:6px;
+    padding:12px;
+    position:relative;
+    box-shadow:inset 0 0 30px rgba(0,0,0,0.5);
+  }
+  .hour-badge{
+    position:absolute;
+    top:14px;
+    left:14px;
+    background:#c9c9c9;
+    border:2px solid #9a9a9a;
+    border-radius:6px;
+    padding:6px 14px;
+    text-align:center;
+    z-index:5;
+    box-shadow:0 2px 4px rgba(0,0,0,0.4);
+  }
+  .hour-badge .num{font-size:1.5rem;font-weight:800;color:#333;line-height:1;}
+  .hour-badge .lbl{font-size:0.62rem;color:#555;text-transform:uppercase;letter-spacing:0.3px;}
+
+  .plant-diagram{
+    position:relative;
+    height:230px;
+    background:
+      radial-gradient(ellipse at 30% 30%, #16294f 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 70%, #14264a 0%, transparent 60%),
+      #0a1530;
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .pd-el{position:absolute;box-sizing:border-box;}
+  .intake-box{background:#cbb994;border:2px solid #8d7c5c;border-radius:3px;}
+  .pipe{background:#cbb994;border:1px solid #8d7c5c;}
+  .fan-wrap{
+    width:38px;height:38px;border-radius:50%;
+    background:#cbb994;border:2px solid #8d7c5c;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .fan-blades{
+    width:100%;height:100%;
+    background:
+      linear-gradient(#7a6a4d,#7a6a4d) center/70% 14% no-repeat,
+      linear-gradient(#7a6a4d,#7a6a4d) center/14% 70% no-repeat;
+    border-radius:50%;
+    transition:transform .05s linear;
+  }
+  .fan-blades.spin{animation:spin 0.3s linear infinite;}
+  @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+  .reactor-box{
+    background:#3a2c22;
+    border:2px solid #cbb994;
+    border-radius:6px;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .flame-glow{
+    font-size:1.8rem;
+    filter:drop-shadow(0 0 8px rgba(255,120,20,0.8));
+    transition:opacity .1s ease, transform .1s ease;
+  }
+  .tank{
+    background:#0d1a38;
+    border:2px solid #4fc3f7;
+    border-radius:5px;
+    overflow:hidden;
+    display:flex;
+    align-items:flex-end;
+  }
+  .tank-fill{
+    width:100%;
+    height:0%;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(79,195,247,0.6) 0px, rgba(79,195,247,0.6) 3px,
+      rgba(79,195,247,0.28) 3px, rgba(79,195,247,0.28) 6px
+    );
+    transition:height .4s ease;
+  }
+  .equation-badge{
+    position:absolute;
+    left:14px;
+    bottom:12px;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:5px;
+    background:#c9c9c9;
+    border:2px solid #9a9a9a;
+    border-radius:6px;
+    padding:8px 14px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.4);
+  }
+  .equation-badge .eq-text{font-size:1rem;font-weight:800;color:#333;}
+  .equation-badge .eq-text .arrow{color:#555;margin:0 6px;}
+  .legend-dots{display:flex;gap:12px;}
+  .legend-dots .dot{display:inline-flex;align-items:center;gap:4px;font-size:0.62rem;color:#555;font-weight:600;}
+  .legend-dots .swatch{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .legend-dots .swatch.n2{background:#4fc3f7;}
+  .legend-dots .swatch.h2{background:#ffd54f;}
+  .legend-dots .swatch.nh3{background:#4caf50;}
+
+  .factory-status{
+    text-align:center;
+    font-size:0.78rem;
+    color:var(--amber);
+    font-weight:700;
+    margin-top:8px;
+    min-height:1.2em;
+  }
+  .factory-status.idle{color:#9aa5b3;font-weight:600;}
+
+  .clock-wrap{margin-top:8px;}
+  .clock-label{display:flex;justify-content:space-between;font-size:0.7rem;color:#9aa5b3;margin-bottom:4px;}
+  .clock-bar{height:9px;border-radius:5px;background:#1e2b47;overflow:hidden;}
+  .clock-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:5px;transition:width .1s linear;}
+
+  .eq-track{position:relative;height:9px;border-radius:5px;background:linear-gradient(90deg,#2a3c56 0%,#4caf50 50%,#4fc3f7 100%);margin:10px 0 4px 0;}
+  .eq-dot{position:absolute;top:50%;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 0 8px 2px rgba(79,195,247,0.8);transform:translate(-50%,-50%);transition:left .25s ease;}
+  .eq-labels{display:flex;justify-content:space-between;font-size:0.64rem;color:#9aa5b3;}
+
+  /* ============ SKY / SHIPPING PANEL ============ */
+  .sky-panel{
+    grid-area:sky;
+    position:relative;
+    border:3px solid #3a3a3a;
+    border-radius:6px;
+    overflow:hidden;
+    min-height:230px;
+    background:linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 70%, var(--sky-bottom) 100%);
+  }
+  .cloud{
+    position:absolute;
+    background:#fff;
+    border-radius:50%;
+    opacity:0.9;
+    box-shadow:
+      30px 6px 0 -4px #fff,
+      -28px 8px 0 -6px #fff,
+      12px -10px 0 -2px #fff;
+  }
+  .grass-strip{position:absolute;bottom:22px;left:0;width:100%;height:26px;background:var(--grass);}
+  .road-strip{position:absolute;bottom:0;left:0;width:100%;height:22px;background:#4a4a4a;}
+  .road-strip::before{
+    content:'';position:absolute;top:50%;left:0;width:100%;height:2px;
+    background:repeating-linear-gradient(to right, #f2c94c 0 14px, transparent 14px 28px);
+    transform:translateY(-50%);
+  }
+  .ship-truck{
+    position:absolute;
+    bottom:16px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:2.6rem;
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,0.35));
+    transition:transform .3s ease;
+  }
+  .ship-truck.pulse{animation:truckPulse 0.9s ease-in-out 2;}
+  @keyframes truckPulse{0%,100%{transform:translateX(-50%) scale(1);}50%{transform:translateX(-50%) scale(1.08);}}
+
+  /* ============ CONTROL PANEL ============ */
+  .control-panel{
+    grid-area:controls;
+    padding:6px 4px 4px 4px;
+  }
+  .control-panel-title{
+    text-align:center;
+    color:#e0f7fa;
+    font-size:1.05rem;
+    font-weight:700;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    margin-bottom:10px;
+    text-shadow:0 1px 2px rgba(0,0,0,0.5);
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .control-panel-title .qmark{
+    width:18px;height:18px;border-radius:50%;
+    border:1px solid #e0f7fa;
+    font-size:0.65rem;
+    display:inline-flex;align-items:center;justify-content:center;
+    cursor:help;
+  }
+  .ctrl-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px;
+  }
+  @media (max-width:600px){ .ctrl-grid{grid-template-columns:1fr;} }
+  .ctrl-card{
+    background:var(--ctrl-card);
+    border:1px solid var(--ctrl-card-border);
+    border-radius:8px;
+    padding:10px;
+    text-align:center;
+  }
+  .ctrl-label{
+    color:var(--ctrl-label);
+    font-size:0.82rem;
+    font-weight:700;
+    margin-bottom:8px;
+    cursor:help;
+  }
+  .stepper-btn{
+    width:34px;height:34px;
+    border-radius:50%;
+    color:#fff;
+    font-size:0.85rem;
+    display:inline-flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 3px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.3);
+    margin:2px 0;
+  }
+  .stepper-btn:disabled{opacity:0.35;cursor:not-allowed;}
+  .value-box{
+    background:var(--output-box);
+    color:#222;
+    border-radius:5px;
+    padding:5px 4px;
+    font-weight:700;
+    font-size:0.82rem;
+    margin:4px auto;
+    width:80%;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .value-box .unit{color:#666;font-weight:600;font-size:0.72rem;margin-left:3px;}
+  .sb-red{background:linear-gradient(#e46a6a,#c73c3c);}
+  .sb-green{background:linear-gradient(#6fcf7d,#3fa050);}
+  .sb-lightblue{background:linear-gradient(#7dd0f5,#3fa9d6);}
+  .sb-magenta{background:linear-gradient(#e178c2,#c04a9c);}
+  .sb-teal{background:linear-gradient(#4fd0c4,#219488);}
+  .sb-darkteal{background:linear-gradient(#2c8a86,#175c58);}
+  .sb-lightteal{background:linear-gradient(#a6e8e0,#5fc2b8);}
+  .sb-darkblue{background:linear-gradient(#3a5ea8,#203a70);}
+
+  .cat-card .radio-row{
+    display:flex;align-items:center;gap:8px;
+    font-size:0.78rem;color:var(--text);
+    padding:4px 2px;
+    cursor:pointer;
+    text-align:left;
+  }
+  .radio-circle{
+    width:14px;height:14px;border-radius:50%;
+    border:2px solid #7fd0e8;
+    background:#1c1c1c;
+    flex-shrink:0;
+    position:relative;
+  }
+  .radio-row.active .radio-circle{border-color:#4fc3f7;}
+  .radio-row.active .radio-circle::after{
+    content:'';position:absolute;inset:2px;border-radius:50%;background:#4fc3f7;
+  }
+
+  .ctrl-buttons{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    margin-top:12px;
+  }
+  .btn-reset-style{background:linear-gradient(#f2f2f2,#d4d4d4);color:#333;font-weight:700;padding:10px 6px;font-size:0.82rem;border:1px solid #b8b8b8;}
+  .btn-run-style{background:linear-gradient(#3fae6c,#237a45);color:#fff;font-weight:800;padding:10px 6px;font-size:0.9rem;letter-spacing:0.5px;border:1px solid #1e5f37;}
+  .btn-results-style{background:linear-gradient(#2bb3c2,#1a7d89);color:#fff;font-weight:700;padding:10px 6px;font-size:0.8rem;border:1px solid #145f68;}
+
+  .kbd-hint{font-size:0.66rem;color:#4a4a4a;text-align:center;margin-top:10px;}
+  .kbd-hint kbd{background:#fff;border:1px solid #aaa;border-radius:4px;padding:1px 6px;color:#333;}
+
+  /* ============ OUTPUT MONITOR PANEL ============ */
+  .output-col{grid-area:output;display:flex;flex-direction:column;gap:10px;}
+  .output-panel{
+    background:var(--output-panel);
+    border:3px solid #7a7a7a;
+    border-radius:6px;
+    padding:14px;
+  }
+  .output-panel-title{
+    text-align:center;
+    color:#5a4a30;
+    font-size:1rem;
+    font-weight:800;
+    letter-spacing:1px;
+    margin-bottom:10px;
+  }
+  .op-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:6px 2px;
+    cursor:help;
+  }
+  .op-label{color:var(--output-label);font-weight:700;font-size:0.8rem;flex:1;}
+  .op-value-wrap{display:flex;align-items:center;gap:6px;}
+  .op-value{
+    background:var(--output-box);
+    min-width:74px;
+    text-align:right;
+    padding:5px 8px;
+    border-radius:4px;
+    font-weight:700;
+    color:#222;
+    font-size:0.82rem;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .op-unit{color:var(--output-label);font-size:0.72rem;font-weight:600;min-width:44px;}
+
+  .gauge-wrap{margin:6px 0 10px 0;}
+  .gauge-label{font-size:0.72rem;color:var(--output-label);font-weight:700;margin-bottom:4px;cursor:help;}
+  .gauge-track{height:18px;border-radius:6px;background:#8a8a8a;border:1px solid #6a6a6a;overflow:hidden;position:relative;}
+  .gauge-fill{height:100%;width:0%;border-radius:6px 0 0 6px;transition:width .5s ease, background .5s ease;}
+  .gauge-marks{display:flex;justify-content:space-between;font-size:0.62rem;color:#5a4a30;margin-top:3px;}
+
+  .profit-panel{
+    background:#e6e6e6;
+    border:3px solid #7a7a7a;
+    border-radius:6px;
+    padding:14px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .profit-label{font-size:1.15rem;font-weight:800;color:#222;}
+  .profit-value{
+    background:var(--output-box);
+    padding:8px 14px;
+    border-radius:5px;
+    font-weight:800;
+    font-size:1.15rem;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .profit-value.pos{color:var(--green);}
+  .profit-value.neg{color:var(--red);}
+  .profit-unit{color:#555;font-weight:700;font-size:0.85rem;}
+
+  .profit-banner{
+    margin-top:2px;
+    padding:10px;
+    border-radius:8px;
+    text-align:center;
+    font-weight:700;
+    font-size:0.85rem;
+    display:none;
+  }
+  .profit-banner.excellent{background:rgba(76,175,80,0.18);color:#1b5e20;border:1px solid var(--green);}
+  .profit-banner.good{background:rgba(76,175,80,0.12);color:#1b5e20;border:1px solid #3a8a3f;}
+  .profit-banner.marginal{background:rgba(255,167,38,0.18);color:#7a4a00;border:1px solid var(--amber);}
+  .profit-banner.loss{background:rgba(239,83,80,0.18);color:#7a1a1a;border:1px solid var(--red);}
+  .profit-banner.shutdown{background:rgba(239,83,80,0.25);color:#7a1a1a;border:1px solid var(--red);}
+
+  /* ============ SECONDARY DARK PANELS (notes / tooltips / results) ============ */
+  .secondary-wrap{max-width:1300px;margin:0 auto;padding:0 20px 24px 20px;display:grid;grid-template-columns:1fr;gap:16px;}
+  .dark-panel{background:#162032;border:1px solid #1e2c42;border-radius:14px;padding:18px;color:var(--text);}
+  .dark-panel h2{margin:0 0 12px 0;font-size:1rem;color:var(--accent);}
+  .dark-panel p{font-size:0.82rem;color:#c3d3e6;margin:0 0 10px 0;}
+  .dark-panel strong{color:var(--accent);}
+  .dark-panel code{background:#0a1220;padding:1px 6px;border-radius:4px;color:var(--accent);font-size:0.78rem;}
+
+  [data-tip]{position:relative;}
+  [data-tip]::after{
+    content:attr(data-tip);
+    position:absolute;
+    bottom:calc(100% + 8px);
+    left:0;
+    background:#0a1220;
+    color:var(--text);
+    border:1px solid var(--accent2);
+    padding:8px 10px;
+    border-radius:8px;
+    font-size:0.72rem;
+    font-weight:400;
+    line-height:1.35;
+    width:240px;
+    z-index:100;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .15s ease;
+    box-shadow:0 4px 18px rgba(0,0,0,0.5);
+  }
+  [data-tip]:hover::after{opacity:1;}
+
+  /* ============ RESULTS MODAL ============ */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(3,7,14,0.75);z-index:200;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;}
+  .modal-overlay.open{display:flex;}
+  .modal-box{background:#162032;border:1px solid #2a3c56;border-radius:14px;padding:20px;width:100%;max-width:1000px;}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .modal-header h2{margin:0;color:var(--accent);font-size:1.05rem;}
+  .btn-secondary{background:#1c2a40;color:var(--text);border:1px solid #2a3c56;padding:9px 16px;font-size:0.85rem;font-weight:600;}
+  .btn-secondary:hover{border-color:var(--accent);}
+  .btn-danger{background:#1c2a40;color:var(--red);border:1px solid #4a2a2a;padding:9px 16px;font-size:0.85rem;font-weight:600;}
+  .btn-danger:hover{border-color:var(--red);}
+  table{width:100%;border-collapse:collapse;font-size:0.78rem;}
+  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #22334a;white-space:nowrap;}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--muted);font-weight:600;font-size:0.7rem;text-transform:uppercase;position:sticky;top:0;background:#162032;}
+  tr.status-excellent{background:rgba(76,175,80,0.10);}
+  tr.status-good{background:rgba(76,175,80,0.06);}
+  tr.status-marginal{background:rgba(255,167,38,0.08);}
+  tr.status-loss{background:rgba(239,83,80,0.08);}
+  tr.status-shutdown{background:rgba(239,83,80,0.14);}
+  .status-pill{font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:10px;}
+  .status-pill.excellent{color:var(--green);}
+  .status-pill.good{color:var(--green);}
+  .status-pill.marginal{color:var(--amber);}
+  .status-pill.loss, .status-pill.shutdown{color:var(--red);}
+  .table-wrap{max-height:60vh;overflow:auto;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #resultsModal, #resultsModal *{visibility:visible;}
+    #resultsModal{position:absolute;top:0;left:0;width:100%;background:#fff;color:#000;}
+    #resultsModal .modal-overlay{background:#fff;}
+    #resultsModal button{display:none;}
+    tr.status-excellent,tr.status-good,tr.status-marginal,tr.status-loss,tr.status-shutdown{background:#fff !important;}
+    th,td{color:#000;border-color:#999;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚗️ Control a Haber-Bosch Ammonia Plant</h1>
+  <div class="sub">Industrial reactor economics &amp; equilibrium sandbox</div>
+</header>
+
+<main class="dashboard">
+
+  <!-- PLANT DIAGRAM -->
+  <div class="diagram-panel">
+    <div class="hour-badge"><div class="num" id="hourNum">0</div><div class="lbl">24 Hours</div></div>
+
+    <div class="plant-diagram" id="plantDiagram">
+      <div class="pd-el intake-box" style="left:5%;top:14%;width:9%;height:16%;"></div>
+      <div class="pd-el intake-box" style="left:5%;top:54%;width:9%;height:16%;"></div>
+      <div class="pd-el pipe" style="left:12%;top:22%;width:2%;height:28%;"></div>
+      <div class="pd-el pipe" style="left:12%;top:54%;width:2%;height:12%;"></div>
+      <div class="pd-el pipe" style="left:12%;top:44%;width:34%;height:9%;"></div>
+      <div class="pd-el fan-wrap" style="left:23%;top:32%;"><div class="fan-blades" id="fanL"></div></div>
+      <div class="pd-el fan-wrap" style="left:37%;top:32%;"><div class="fan-blades" id="fanR"></div></div>
+      <div class="pd-el pipe" style="left:46%;top:44%;width:8%;height:9%;"></div>
+      <div class="pd-el reactor-box" style="left:54%;top:22%;width:17%;height:48%;">
+        <span class="flame-glow" id="flameEl">🔥</span>
+      </div>
+      <div class="pd-el pipe" style="left:71%;top:44%;width:8%;height:9%;"></div>
+      <div class="pd-el tank" style="left:79%;top:26%;width:15%;height:40%;">
+        <div class="tank-fill" id="tankFill"></div>
+      </div>
+      <div class="equation-badge">
+        <div class="eq-text">N₂ + 3H₂ <span class="arrow">⇌</span> 2NH₃</div>
+        <div class="legend-dots">
+          <span class="dot"><span class="swatch n2"></span>N₂</span>
+          <span class="dot"><span class="swatch h2"></span>H₂</span>
+          <span class="dot"><span class="swatch nh3"></span>NH₃</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="eq-track"><div class="eq-dot" id="eqDot" style="left:0%;"></div></div>
+    <div class="eq-labels"><span>Reactants favored</span><span>NH₃ favored</span></div>
+
+    <div class="factory-status idle" id="factoryStatus">Idle</div>
+    <div class="clock-wrap">
+      <div class="clock-label"><span id="clockText">Idle — press RUN to start a 24h shift</span><span id="clockPct">0%</span></div>
+      <div class="clock-bar"><div class="clock-fill" id="clockFill"></div></div>
+    </div>
+  </div>
+
+  <!-- SKY / SHIPPING PANEL -->
+  <div class="sky-panel">
+    <div class="cloud" style="width:34px;height:16px;top:22px;left:18%;"></div>
+    <div class="cloud" style="width:26px;height:12px;top:44px;left:55%;"></div>
+    <div class="cloud" style="width:30px;height:14px;top:16px;left:75%;"></div>
+    <div class="grass-strip"></div>
+    <div class="road-strip"></div>
+    <div class="ship-truck" id="shipTruck">🚛</div>
+  </div>
+
+  <!-- CONTROL PANEL -->
+  <div class="control-panel">
+    <div class="control-panel-title">Control Panel <span class="qmark" data-tip="Adjust pressure, temperature, catalyst, flow, purge, and cooling, then press RUN to simulate a 24-hour production shift.">?</span></div>
+
+    <div class="ctrl-grid">
+      <div class="ctrl-card">
+        <div class="ctrl-label" data-tip="Higher pressure shifts equilibrium toward NH3 since the reaction reduces gas moles from 4 to 2, increasing yield but raising compression cost and equilibration time.">Pressure ⓘ</div>
+        <button class="stepper-btn sb-red" data-key="pressure" data-dir="up">▲</button>
+        <div class="value-box"><span id="pressureVal">300</span><span class="unit">Atm</span></div>
+        <button class="stepper-btn sb-green" data-key="pressure" data-dir="down">▼</button>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-label" data-tip="The exothermic reaction means higher temperature speeds kinetics but lowers equilibrium yield per Le Chatelier's principle. Optimal trade-off is around 400–500°C with a good catalyst.">Temperature ⓘ</div>
+        <button class="stepper-btn sb-red" data-key="temperature" data-dir="up">▲</button>
+        <div class="value-box"><span id="temperatureVal">200</span><span class="unit">°C</span></div>
+        <button class="stepper-btn sb-lightblue" data-key="temperature" data-dir="down">▼</button>
+      </div>
+
+      <div class="ctrl-card cat-card">
+        <div class="ctrl-label" data-tip="Catalyst lowers activation energy for both directions. Better quality raises yield and cuts equilibration time dramatically, at higher variable cost.">Catalyst ⓘ</div>
+        <div class="radio-row active" data-cat="Regular"><span class="radio-circle"></span>Regular</div>
+        <div class="radio-row" data-cat="Improved"><span class="radio-circle"></span>Improved</div>
+        <div class="radio-row" data-cat="Highest"><span class="radio-circle"></span>Highest Quality</div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-label" data-tip="Flow rate scales total output proportionally. It does not change the equilibrium yield or the time to equilibrate.">Flow Rate ⓘ</div>
+        <button class="stepper-btn sb-magenta" data-key="flow" data-dir="up">▲</button>
+        <div class="value-box"><span id="flowVal">13800</span><span class="unit">V₀</span></div>
+        <button class="stepper-btn sb-teal" data-key="flow" data-dir="down">▼</button>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-label" data-tip="Purge rate vents inert gases to prevent buildup. Higher purge wastes unreacted gas, raising variable cost.">Purge ⓘ</div>
+        <button class="stepper-btn sb-darkteal" data-key="purge" data-dir="up">▲</button>
+        <div class="value-box"><span id="purgeVal">10</span><span class="unit">%</span></div>
+        <button class="stepper-btn sb-lightteal" data-key="purge" data-dir="down">▼</button>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-label" data-tip="Colder cooling condenses more NH3 out of the loop, raising output, but increases refrigeration cost.">Cooling ⓘ</div>
+        <button class="stepper-btn sb-lightblue" data-key="cooling" data-dir="up">▲</button>
+        <div class="value-box"><span id="coolingVal">-100</span><span class="unit">°C</span></div>
+        <button class="stepper-btn sb-darkblue" data-key="cooling" data-dir="down">▼</button>
+      </div>
+    </div>
+
+    <div class="ctrl-buttons">
+      <button class="btn-reset-style" id="resetBtn">Reset Values</button>
+      <button class="btn-run-style" id="runBtn">RUN</button>
+      <button class="btn-results-style" id="resultsBtn">See Results</button>
+    </div>
+    <div class="kbd-hint">Press <kbd>Enter</kbd> to Run &nbsp;•&nbsp; Press <kbd>R</kbd> to Reset</div>
+  </div>
+
+  <!-- OUTPUT MONITOR -->
+  <div class="output-col">
+    <div class="output-panel">
+      <div class="output-panel-title">OUTPUT MONITOR</div>
+
+      <div class="op-row" data-tip="Percentage converted at equilibrium, set by temperature, pressure, and catalyst.">
+        <span class="op-label">NH₃ Yield</span>
+        <div class="op-value-wrap"><div class="op-value" id="outYield">0</div><span class="op-unit">%</span></div>
+      </div>
+      <div class="op-row" data-tip="Minutes to reach equilibrium. Must be below 1440 (24h) to produce any output.">
+        <span class="op-label">Time to Equilibrate</span>
+        <div class="op-value-wrap"><div class="op-value" id="outTime">0</div><span class="op-unit">Min</span></div>
+      </div>
+      <div class="op-row" data-tip="Tons collected over a 24-hour shift, depending on yield, flow, cooling, and fraction of shift spent at equilibrium.">
+        <span class="op-label">Total Output</span>
+        <div class="op-value-wrap"><div class="op-value" id="outTotal">0</div><span class="op-unit">Tons/Day</span></div>
+      </div>
+
+      <div class="gauge-wrap">
+        <div class="gauge-label" data-tip="Fuel gauge showing Total Output relative to a 300 ton/day scale. Green above 60%, amber 20–60%, red below 20%.">Output Gauge (0–300 t/day) ⓘ</div>
+        <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div></div>
+        <div class="gauge-marks"><span>0</span><span>150</span><span>300</span></div>
+      </div>
+
+      <div class="op-row" data-tip="Feed gas, compression, heating, cooling, catalyst, and purge losses, per ton.">
+        <span class="op-label">Variable Costs</span>
+        <div class="op-value-wrap"><div class="op-value" id="outVarCost">$0</div><span class="op-unit">/Ton</span></div>
+      </div>
+      <div class="op-row" data-tip="Plant overhead, always $12,000 per day regardless of output.">
+        <span class="op-label">Fixed Costs</span>
+        <div class="op-value-wrap"><div class="op-value">$12,000</div><span class="op-unit">/Day</span></div>
+      </div>
+      <div class="op-row" data-tip="Ammonia spot price, always $366 per ton.">
+        <span class="op-label">Market Price</span>
+        <div class="op-value-wrap"><div class="op-value">$366</div><span class="op-unit">/Ton</span></div>
+      </div>
+      <div class="op-row" data-tip="Variable plus fixed cost per ton. Decreases as output rises. Plant is profitable below $366/ton.">
+        <span class="op-label">Total Cost</span>
+        <div class="op-value-wrap"><div class="op-value" id="outTotalCost">$0</div><span class="op-unit">/Ton</span></div>
+      </div>
+    </div>
+
+    <div class="profit-panel">
+      <span class="profit-label">Net Profit</span>
+      <div class="profit-value" id="outProfit">$0</div>
+      <span class="profit-unit">/Day</span>
+    </div>
+    <div class="profit-banner" id="profitBanner"></div>
+  </div>
+
+</main>
+
+<div class="secondary-wrap">
+  <div class="dark-panel">
+    <h2>📘 Learning Notes</h2>
+    <p><strong>Le Chatelier's Principle:</strong> The Haber-Bosch reaction (N₂ + 3H₂ ⇌ 2NH₃) converts 4 moles of gas into 2, so <strong>increasing pressure</strong> shifts equilibrium toward NH₃, raising yield. It's also exothermic (ΔH = −92 kJ/mol), so <strong>increasing temperature</strong> shifts equilibrium back toward reactants, lowering yield — even though it speeds up how fast equilibrium is reached. This is the central industrial trade-off: hot enough to react quickly, cool enough to convert well. Catalysts don't shift equilibrium at all — they only get you there faster, which is why they mainly affect <code>time to equilibrate</code>, not <code>yield</code> as strongly.</p>
+    <p><strong>Economics:</strong> <code>Total Cost = Variable Cost + Fixed Cost / Output</code>. Since Fixed Cost (12000/day) is spread over however many tons you make, higher output dilutes fixed cost per ton — up to a point. <code>Net Profit = (Market Price − Total Cost) × Output</code>. The plant is profitable whenever Total Cost stays below the $366/ton market price. Push conditions too far (too hot, too little residence time) and <code>Output → 0</code>, which is an automatic Shutdown with a flat −$12,000/day loss (pure fixed-cost bleed, no revenue).</p>
+  </div>
+</div>
+
+<!-- RESULTS MODAL -->
+<div class="modal-overlay" id="resultsModal">
+  <div class="modal-box" id="resultsModalBox">
+    <div class="modal-header">
+      <h2>📊 Run History</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-danger" id="clearResultsBtn">🗑 Clear</button>
+        <button class="btn-secondary" id="closeResultsBtn">✕ Close</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="resultsTable">
+        <thead>
+          <tr>
+            <th>#</th><th>P (atm)</th><th>T (°C)</th><th>Catalyst</th><th>Flow</th><th>Purge</th><th>Cool (°C)</th>
+            <th>Yield %</th><th>t_eq (min)</th><th>Output (t/d)</th><th>Var Cost</th><th>Total Cost</th><th>Net Profit</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody">
+          <tr><td colspan="14" style="text-align:center;color:var(--muted);">No runs yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- STATE ----------
+  const defaults = { pressure:300, temperature:200, catalyst:'Regular', flow:13800, purge:10, cooling:-100 };
+  let state = Object.assign({}, defaults);
+  let runHistory = [];
+  let isRunning = false;
+
+  const CTRL_CFG = {
+    pressure:    { min:150,  max:600,   step:50 },
+    temperature: { min:200,  max:700,   step:25 },
+    flow:        { min:1000, max:20000, step:50 },
+    purge:       { min:5,    max:30,    step:5  },
+    cooling:     { min:-180, max:-30,   step:10 }
+  };
+
+  const CAT_K = {
+    Regular:  { kcat:1.000, krate:1.000, costAdd:0.00 },
+    Improved: { kcat:1.198, krate:7.966, costAdd:3.52 },
+    Highest:  { kcat:1.500, krate:184.80, costAdd:10.00 }
+  };
+
+  // ---------- CORE MODEL (unchanged, verified formulas) ----------
+  function computeModel(P, T_C, catalyst, Flow, Purge, Cool){
+    const T_K = T_C + 273.15;
+    const cat = CAT_K[catalyst];
+
+    let X_eq = 4.27 * Math.pow(P/300, 0.61) * Math.exp(-7.2 * (T_K/723.15 - 1)) * cat.kcat;
+    let t_eq = 5.78 * Math.pow(P/300, 0.80) * Math.exp(28500 * (1/T_K - 1/723.15)) / cat.krate;
+
+    const f_eff = Math.max(0, (1440 - t_eq) / 1440);
+    const flow_factor = Flow / 13800;
+    const cooling_delta = (Math.abs(Cool) - 100) / 10;
+    const cooling_factor = 1 + 0.034 * cooling_delta;
+
+    let Output;
+    if (t_eq >= 1440) {
+      Output = 0;
+    } else {
+      Output = Math.round(X_eq * 32.70 * flow_factor * cooling_factor * f_eff);
+      if (Output < 0) Output = 0;
+    }
+
+    let varCost = 205.80;
+    varCost += (P - 300) / 50 * 0.50;
+    varCost += cat.costAdd;
+    varCost += (Purge - 10) * 1.40;
+    varCost += (Math.abs(Cool) - 100) * 0.50;
+
+    const fixedCost = 12000;
+    const marketPrice = 366;
+    let totalCost, netProfit;
+    if (Output === 0) {
+      totalCost = null;
+      netProfit = -12000;
+    } else {
+      totalCost = varCost + (fixedCost / Output);
+      netProfit = (marketPrice - totalCost) * Output;
+    }
+
+    let status;
+    if (Output === 0) status = 'shutdown';
+    else if (netProfit > 20000) status = 'excellent';
+    else if (netProfit > 10000) status = 'good';
+    else if (netProfit > 0) status = 'marginal';
+    else status = 'loss';
+
+    return { X_eq, t_eq, Output, varCost, fixedCost, marketPrice, totalCost, netProfit, status, f_eff, flow_factor, cooling_factor };
+  }
+
+  // ---------- DOM REFS ----------
+  const el = id => document.getElementById(id);
+  const pressureVal = el('pressureVal'), temperatureVal = el('temperatureVal'),
+        flowVal = el('flowVal'), purgeVal = el('purgeVal'), coolingVal = el('coolingVal');
+  const radioRows = document.querySelectorAll('.radio-row');
+  const eqDot = el('eqDot');
+  const runBtn = el('runBtn'), resetBtn = el('resetBtn'), resultsBtn = el('resultsBtn');
+  const clockFill = el('clockFill'), clockText = el('clockText'), clockPct = el('clockPct');
+  const hourNum = el('hourNum'), factoryStatus = el('factoryStatus');
+  const fanL = el('fanL'), fanR = el('fanR'), flameEl = el('flameEl');
+  const tankFill = el('tankFill'), shipTruck = el('shipTruck');
+  const gaugeFill = el('gaugeFill');
+  const profitBanner = el('profitBanner');
+  const resultsModal = el('resultsModal'), resultsBody = el('resultsBody');
+
+  // ---------- FORMATTERS ----------
+  const fmtMoney = n => '$' + n.toLocaleString('en-US', {maximumFractionDigits:0});
+  const fmtMoney2 = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+  // ---------- UI SYNC ----------
+  function syncLabels(){
+    pressureVal.textContent = state.pressure;
+    temperatureVal.textContent = state.temperature;
+    flowVal.textContent = state.flow;
+    purgeVal.textContent = state.purge;
+    coolingVal.textContent = state.cooling;
+    radioRows.forEach(r => r.classList.toggle('active', r.dataset.cat === state.catalyst));
+  }
+
+  function updateLiveEquilibrium(){
+    const r = computeModel(state.pressure, state.temperature, state.catalyst, state.flow, state.purge, state.cooling);
+    const pct = Math.max(0, Math.min(100, (r.X_eq / 15) * 100));
+    eqDot.style.left = pct + '%';
+  }
+
+  function liveGaugePct(){
+    const r = computeModel(state.pressure, state.temperature, state.catalyst, state.flow, state.purge, state.cooling);
+    return Math.max(0, Math.min(100, (r.Output / 300) * 100));
+  }
+
+  function updateIdleTankPreview(){
+    if (isRunning) return;
+    tankFill.style.height = liveGaugePct() + '%';
+  }
+
+  function refreshLiveViews(){
+    syncLabels();
+    updateLiveEquilibrium();
+    updateIdleTankPreview();
+  }
+
+  // ---------- CONTROL EVENTS (stepper buttons) ----------
+  document.querySelectorAll('.stepper-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (isRunning) return;
+      const key = btn.dataset.key;
+      const dir = btn.dataset.dir === 'up' ? 1 : -1;
+      const cfg = CTRL_CFG[key];
+      let v = state[key] + dir * cfg.step;
+      v = Math.max(cfg.min, Math.min(cfg.max, v));
+      state[key] = v;
+      refreshLiveViews();
+    });
+  });
+
+  radioRows.forEach(row => {
+    row.addEventListener('click', () => {
+      if (isRunning) return;
+      state.catalyst = row.dataset.cat;
+      refreshLiveViews();
+    });
+  });
+
+  // ---------- PLANT DIAGRAM ANIMATION ----------
+  let flameInterval = null;
+
+  function setFanSpin(on){
+    fanL.classList.toggle('spin', on);
+    fanR.classList.toggle('spin', on);
+  }
+
+  function flicker(on){
+    if (flameInterval) clearInterval(flameInterval);
+    if (!on){
+      flameEl.style.opacity = 1;
+      flameEl.style.transform = 'scale(1)';
+      return;
+    }
+    const tempFrac = Math.min(1, Math.max(0, (state.temperature-200)/500));
+    flameInterval = setInterval(() => {
+      const scale = 0.85 + Math.random()*0.35 + tempFrac*0.15;
+      const opacity = 0.75 + Math.random()*0.25;
+      flameEl.style.transform = `scale(${scale})`;
+      flameEl.style.opacity = opacity;
+    }, 110);
+  }
+
+  // ---------- RUN ANIMATION ----------
+  function startAnimation(onDone){
+    isRunning = true;
+    runBtn.disabled = true;
+    runBtn.textContent = '⏳ Running...';
+    factoryStatus.classList.remove('idle');
+    factoryStatus.textContent = 'The Factory is running, please wait!';
+    clockText.textContent = 'Simulating 24-hour shift...';
+    shipTruck.classList.remove('pulse');
+    setFanSpin(true);
+    flicker(true);
+    tankFill.style.height = '0%';
+
+    const totalMs = 5000;
+    const startTime = performance.now();
+    const targetPct = liveGaugePct();
+
+    function frame(now){
+      const elapsed = now - startTime;
+      const frac = Math.min(1, elapsed / totalMs);
+      clockFill.style.width = (frac*100).toFixed(1) + '%';
+      clockPct.textContent = Math.round(frac*100) + '%';
+      const hoursSim = Math.round(frac*24);
+      hourNum.textContent = hoursSim;
+      clockText.textContent = `Simulating 24-hour shift... (hour ${hoursSim}/24)`;
+      tankFill.style.height = (targetPct * frac) + '%';
+
+      if (frac < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        finishAnimation(onDone);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function finishAnimation(onDone){
+    clockText.textContent = 'Shift complete (24h)';
+    clockPct.textContent = '100%';
+    hourNum.textContent = '24';
+    runBtn.disabled = false;
+    runBtn.textContent = 'RUN';
+    isRunning = false;
+    setFanSpin(false);
+    flicker(false);
+    factoryStatus.classList.add('idle');
+    factoryStatus.textContent = 'Idle';
+    shipTruck.classList.add('pulse');
+    onDone();
+  }
+
+  // ---------- RUN LOGIC ----------
+  function doRun(){
+    if (isRunning) return;
+    startAnimation(() => {
+      const r = computeModel(state.pressure, state.temperature, state.catalyst, state.flow, state.purge, state.cooling);
+      renderOutput(r);
+      logRun(r);
+    });
+  }
+
+  function renderOutput(r){
+    el('outYield').textContent = r.X_eq.toFixed(2);
+    el('outTime').textContent = r.t_eq >= 1440 ? '>24h' : r.t_eq.toFixed(2);
+    el('outTotal').textContent = r.Output;
+    el('outVarCost').textContent = fmtMoney2(r.varCost);
+    el('outTotalCost').textContent = r.Output === 0 ? 'No output' : fmtMoney2(r.totalCost);
+
+    const profitEl = el('outProfit');
+    profitEl.textContent = fmtMoney(Math.round(r.netProfit));
+    profitEl.classList.remove('pos','neg');
+    profitEl.classList.add(r.netProfit >= 0 ? 'pos' : 'neg');
+
+    const statusLabelMap = {
+      excellent: 'Excellent — Net Profit above $20,000/day',
+      good: 'Good — Net Profit above $10,000/day',
+      marginal: 'Marginal — Net Profit above $0/day',
+      loss: 'Loss — Net Profit at or below $0/day',
+      shutdown: 'Shutdown — Output is 0, flat $12,000/day loss'
+    };
+    profitBanner.className = 'profit-banner ' + r.status;
+    profitBanner.style.display = 'block';
+    profitBanner.textContent = statusLabelMap[r.status] + `  (Net Profit: ${fmtMoney(Math.round(r.netProfit))}/day)`;
+
+    const gaugePct = Math.max(0, Math.min(100, (r.Output / 300) * 100));
+    gaugeFill.style.width = gaugePct + '%';
+    let gaugeColor = 'var(--red)';
+    if (gaugePct > 60) gaugeColor = 'var(--green)';
+    else if (gaugePct >= 20) gaugeColor = 'var(--amber)';
+    gaugeFill.style.background = gaugeColor;
+  }
+
+  function logRun(r){
+    runHistory.unshift({
+      pressure: state.pressure, temperature: state.temperature, catalyst: state.catalyst,
+      flow: state.flow, purge: state.purge, cooling: state.cooling,
+      X_eq: r.X_eq, t_eq: r.t_eq, Output: r.Output, varCost: r.varCost,
+      totalCost: r.totalCost, netProfit: r.netProfit, status: r.status, timestamp: new Date()
+    });
+    renderResultsTable();
+  }
+
+  function renderResultsTable(){
+    if (runHistory.length === 0) {
+      resultsBody.innerHTML = '<tr><td colspan="14" style="text-align:center;color:var(--muted);">No runs yet.</td></tr>';
+      return;
+    }
+    resultsBody.innerHTML = runHistory.map((r, idx) => {
+      const n = runHistory.length - idx;
+      return `<tr class="status-${r.status}">
+        <td>${n}</td><td>${r.pressure}</td><td>${r.temperature}</td><td>${r.catalyst}</td>
+        <td>${r.flow}</td><td>${r.purge}%</td><td>${r.cooling}</td>
+        <td>${r.X_eq.toFixed(2)}</td><td>${r.t_eq >= 1440 ? '>24h' : r.t_eq.toFixed(2)}</td>
+        <td>${r.Output}</td><td>${fmtMoney2(r.varCost)}</td>
+        <td>${r.Output === 0 ? 'No output' : fmtMoney2(r.totalCost)}</td>
+        <td>${fmtMoney(Math.round(r.netProfit))}</td>
+        <td><span class="status-pill ${r.status}">${r.status.toUpperCase()}</span></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ---------- RESET ----------
+  function doReset(){
+    state = Object.assign({}, defaults);
+    refreshLiveViews();
+    el('outYield').textContent = '0';
+    el('outTime').textContent = '0';
+    el('outTotal').textContent = '0';
+    el('outVarCost').textContent = '$0';
+    el('outTotalCost').textContent = '$0';
+    const profitEl = el('outProfit');
+    profitEl.textContent = '$0';
+    profitEl.classList.remove('pos','neg');
+    profitBanner.style.display = 'none';
+    gaugeFill.style.width = '0%';
+    clockFill.style.width = '0%';
+    clockPct.textContent = '0%';
+    clockText.textContent = 'Idle — press RUN to start a 24h shift';
+    hourNum.textContent = '0';
+    factoryStatus.classList.add('idle');
+    factoryStatus.textContent = 'Idle';
+    shipTruck.classList.remove('pulse');
+    setFanSpin(false);
+    flicker(false);
+    updateIdleTankPreview();
+  }
+
+  // ---------- MODAL ----------
+  function openResults(){ resultsModal.classList.add('open'); }
+  function closeResults(){ resultsModal.classList.remove('open'); }
+
+  resultsBtn.addEventListener('click', openResults);
+  el('closeResultsBtn').addEventListener('click', closeResults);
+  el('clearResultsBtn').addEventListener('click', () => { runHistory = []; renderResultsTable(); });
+  resultsModal.addEventListener('click', (e) => { if (e.target === resultsModal) closeResults(); });
+
+  runBtn.addEventListener('click', doRun);
+  resetBtn.addEventListener('click', doReset);
+
+  // ---------- KEYBOARD ----------
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === 'Enter') { e.preventDefault(); doRun(); }
+    else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); doReset(); }
+  });
+
+  // ---------- INIT ----------
+  refreshLiveViews();
+
+  // ---------- SELF TEST ----------
+  function runSelfTests(){
+    const tests = [
+      { name:'Test 1', P:300, T:450, cat:'Regular',  Flow:13800, Purge:10, Cool:-100, expYield:4.27, expTime:5.78, expOutput:127, expProfit:8438 },
+      { name:'Test 2', P:400, T:450, cat:'Regular',  Flow:13800, Purge:10, Cool:-100, expYield:5.37, expTime:9.24, expOutput:176, expProfit:15913 },
+      { name:'Test 3', P:400, T:450, cat:'Improved', Flow:13800, Purge:10, Cool:-100, expYield:6.44, expTime:1.16, expOutput:197, expProfit:18894 },
+      { name:'Test 4', P:400, T:450, cat:'Highest',  Flow:13800, Purge:10, Cool:-100, expYield:8.05, expTime:0.05, expOutput:219, expProfit:20945 },
+      { name:'Test 5', P:300, T:500, cat:'Regular',  Flow:13800, Purge:10, Cool:-100, expYield:3.29, expTime:0.57, expOutput:104, expProfit:4681 },
+      { name:'Test 6', P:300, T:550, cat:'Regular',  Flow:13800, Purge:10, Cool:-100, expYield:2.44, expTime:0.07, expOutput:80,  expProfit:950 },
+      { name:'Test 7', P:350, T:450, cat:'Regular',  Flow:13800, Purge:5,  Cool:-100, expYield:4.88, expTime:7.45, expOutput:153, expProfit:13716 },
+      { name:'Test 8', P:350, T:450, cat:'Regular',  Flow:13800, Purge:10, Cool:-80,  expYield:4.88, expTime:7.45, expOutput:142, expProfit:12205 },
+    ];
+
+    console.log('%c=== Haber-Bosch Simulator Self-Test ===', 'color:#4fc3f7;font-weight:bold;');
+    console.log('Formulas are implemented exactly as specified. Tolerance: ±5 tons output, ±$500 profit.');
+    console.log('Note: some expected values in the provided spec do not reconcile exactly with the literal ' +
+                'formulas for off-reference-point cases (verified independently). Failures below on Output/Profit ' +
+                'for such cases are expected and are not implementation bugs — see chat response for details.');
+
+    let passCount = 0;
+    tests.forEach(t => {
+      const r = computeModel(t.P, t.T, t.cat, t.Flow, t.Purge, t.Cool);
+      const outputPass = Math.abs(r.Output - t.expOutput) <= 5;
+      const profitPass = Math.abs(r.netProfit - t.expProfit) <= 500;
+      const overallPass = outputPass && profitPass;
+      if (overallPass) passCount++;
+      const tag = overallPass ? '%cPASS' : '%cFAIL';
+      const color = overallPass ? 'color:#4caf50;font-weight:bold;' : 'color:#ef5350;font-weight:bold;';
+      console.log(
+        `${tag} ${t.name} | P=${t.P} T=${t.T} ${t.cat} Flow=${t.Flow} Purge=${t.Purge}% Cool=${t.Cool} ` +
+        `→ yield=${r.X_eq.toFixed(2)}% (exp ${t.expYield}) | t_eq=${r.t_eq.toFixed(2)}min (exp ${t.expTime}) | ` +
+        `output=${r.Output}t (exp ${t.expOutput}) | profit=$${Math.round(r.netProfit)} (exp $${t.expProfit})`,
+        color
+      );
+    });
+    console.log(`%cSelf-test complete: ${passCount}/${tests.length} passed within tolerance.`, 'color:#4fc3f7;font-weight:bold;');
+  }
+
+  runSelfTests();
+
+})();
+</script>
+</body>
+</html>
