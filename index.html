@@ -16,9 +16,6 @@
 
     --panel-navy:#0d1a38;
     --panel-navy-edge:#1b2c56;
-    --sky-top:#5b9bdc;
-    --sky-bottom:#cfe8fb;
-    --grass:#5c9a4c;
     --ctrl-card:#333333;
     --ctrl-card-border:#4d4d4d;
     --ctrl-label:#6bd6e0;
@@ -66,7 +63,7 @@
     display:grid;
     grid-template-columns:1.35fr 1fr;
     grid-template-areas:
-      "diagram sky"
+      "diagram diagram"
       "controls output";
     gap:16px;
     padding:20px;
@@ -78,7 +75,6 @@
       grid-template-columns:1fr;
       grid-template-areas:
         "diagram"
-        "sky"
         "controls"
         "output";
     }
@@ -111,7 +107,7 @@
 
   .plant-diagram{
     position:relative;
-    height:230px;
+    height:260px;
     background:
       radial-gradient(ellipse at 30% 30%, #16294f 0%, transparent 60%),
       radial-gradient(ellipse at 70% 70%, #14264a 0%, transparent 60%),
@@ -123,7 +119,7 @@
   .intake-box{background:#cbb994;border:2px solid #8d7c5c;border-radius:3px;}
   .pipe{background:#cbb994;border:1px solid #8d7c5c;}
   .fan-wrap{
-    width:38px;height:38px;border-radius:50%;
+    width:40px;height:40px;border-radius:50%;
     background:#cbb994;border:2px solid #8d7c5c;
     display:flex;align-items:center;justify-content:center;
   }
@@ -145,7 +141,7 @@
     overflow:hidden;
   }
   .flame-glow{
-    font-size:1.8rem;
+    font-size:2rem;
     filter:drop-shadow(0 0 8px rgba(255,120,20,0.8));
     transition:opacity .1s ease, transform .1s ease;
   }
@@ -208,45 +204,6 @@
   .eq-track{position:relative;height:9px;border-radius:5px;background:linear-gradient(90deg,#2a3c56 0%,#4caf50 50%,#4fc3f7 100%);margin:10px 0 4px 0;}
   .eq-dot{position:absolute;top:50%;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 0 8px 2px rgba(79,195,247,0.8);transform:translate(-50%,-50%);transition:left .25s ease;}
   .eq-labels{display:flex;justify-content:space-between;font-size:0.64rem;color:#9aa5b3;}
-
-  /* ============ SKY / SHIPPING PANEL ============ */
-  .sky-panel{
-    grid-area:sky;
-    position:relative;
-    border:3px solid #3a3a3a;
-    border-radius:6px;
-    overflow:hidden;
-    min-height:230px;
-    background:linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 70%, var(--sky-bottom) 100%);
-  }
-  .cloud{
-    position:absolute;
-    background:#fff;
-    border-radius:50%;
-    opacity:0.9;
-    box-shadow:
-      30px 6px 0 -4px #fff,
-      -28px 8px 0 -6px #fff,
-      12px -10px 0 -2px #fff;
-  }
-  .grass-strip{position:absolute;bottom:22px;left:0;width:100%;height:26px;background:var(--grass);}
-  .road-strip{position:absolute;bottom:0;left:0;width:100%;height:22px;background:#4a4a4a;}
-  .road-strip::before{
-    content:'';position:absolute;top:50%;left:0;width:100%;height:2px;
-    background:repeating-linear-gradient(to right, #f2c94c 0 14px, transparent 14px 28px);
-    transform:translateY(-50%);
-  }
-  .ship-truck{
-    position:absolute;
-    bottom:16px;
-    left:50%;
-    transform:translateX(-50%);
-    font-size:2.6rem;
-    filter:drop-shadow(0 3px 3px rgba(0,0,0,0.35));
-    transition:transform .3s ease;
-  }
-  .ship-truck.pulse{animation:truckPulse 0.9s ease-in-out 2;}
-  @keyframes truckPulse{0%,100%{transform:translateX(-50%) scale(1);}50%{transform:translateX(-50%) scale(1.08);}}
 
   /* ============ CONTROL PANEL ============ */
   .control-panel{
@@ -514,24 +471,24 @@
 
 <main class="dashboard">
 
-  <!-- PLANT DIAGRAM -->
+  <!-- PLANT DIAGRAM (full width) -->
   <div class="diagram-panel">
     <div class="hour-badge"><div class="num" id="hourNum">0</div><div class="lbl">24 Hours</div></div>
 
     <div class="plant-diagram" id="plantDiagram">
-      <div class="pd-el intake-box" style="left:5%;top:14%;width:9%;height:16%;"></div>
-      <div class="pd-el intake-box" style="left:5%;top:54%;width:9%;height:16%;"></div>
-      <div class="pd-el pipe" style="left:12%;top:22%;width:2%;height:28%;"></div>
-      <div class="pd-el pipe" style="left:12%;top:54%;width:2%;height:12%;"></div>
-      <div class="pd-el pipe" style="left:12%;top:44%;width:34%;height:9%;"></div>
-      <div class="pd-el fan-wrap" style="left:23%;top:32%;"><div class="fan-blades" id="fanL"></div></div>
-      <div class="pd-el fan-wrap" style="left:37%;top:32%;"><div class="fan-blades" id="fanR"></div></div>
-      <div class="pd-el pipe" style="left:46%;top:44%;width:8%;height:9%;"></div>
-      <div class="pd-el reactor-box" style="left:54%;top:22%;width:17%;height:48%;">
+      <div class="pd-el intake-box" style="left:4%;top:14%;width:7%;height:16%;"></div>
+      <div class="pd-el intake-box" style="left:4%;top:54%;width:7%;height:16%;"></div>
+      <div class="pd-el pipe" style="left:9%;top:22%;width:1.5%;height:28%;"></div>
+      <div class="pd-el pipe" style="left:9%;top:54%;width:1.5%;height:12%;"></div>
+      <div class="pd-el pipe" style="left:9%;top:44%;width:26%;height:9%;"></div>
+      <div class="pd-el fan-wrap" style="left:17%;top:32%;"><div class="fan-blades" id="fanL"></div></div>
+      <div class="pd-el fan-wrap" style="left:27%;top:32%;"><div class="fan-blades" id="fanR"></div></div>
+      <div class="pd-el pipe" style="left:35%;top:44%;width:6%;height:9%;"></div>
+      <div class="pd-el reactor-box" style="left:41%;top:22%;width:13%;height:48%;">
         <span class="flame-glow" id="flameEl">🔥</span>
       </div>
-      <div class="pd-el pipe" style="left:71%;top:44%;width:8%;height:9%;"></div>
-      <div class="pd-el tank" style="left:79%;top:26%;width:15%;height:40%;">
+      <div class="pd-el pipe" style="left:54%;top:44%;width:6%;height:9%;"></div>
+      <div class="pd-el tank" style="left:60%;top:26%;width:11%;height:40%;">
         <div class="tank-fill" id="tankFill"></div>
       </div>
       <div class="equation-badge">
@@ -552,16 +509,6 @@
       <div class="clock-label"><span id="clockText">Idle — press RUN to start a 24h shift</span><span id="clockPct">0%</span></div>
       <div class="clock-bar"><div class="clock-fill" id="clockFill"></div></div>
     </div>
-  </div>
-
-  <!-- SKY / SHIPPING PANEL -->
-  <div class="sky-panel">
-    <div class="cloud" style="width:34px;height:16px;top:22px;left:18%;"></div>
-    <div class="cloud" style="width:26px;height:12px;top:44px;left:55%;"></div>
-    <div class="cloud" style="width:30px;height:14px;top:16px;left:75%;"></div>
-    <div class="grass-strip"></div>
-    <div class="road-strip"></div>
-    <div class="ship-truck" id="shipTruck">🚛</div>
   </div>
 
   <!-- CONTROL PANEL -->
@@ -788,7 +735,7 @@
   const clockFill = el('clockFill'), clockText = el('clockText'), clockPct = el('clockPct');
   const hourNum = el('hourNum'), factoryStatus = el('factoryStatus');
   const fanL = el('fanL'), fanR = el('fanR'), flameEl = el('flameEl');
-  const tankFill = el('tankFill'), shipTruck = el('shipTruck');
+  const tankFill = el('tankFill');
   const gaugeFill = el('gaugeFill');
   const profitBanner = el('profitBanner');
   const resultsModal = el('resultsModal'), resultsBody = el('resultsBody');
@@ -883,7 +830,6 @@
     factoryStatus.classList.remove('idle');
     factoryStatus.textContent = 'The Factory is running, please wait!';
     clockText.textContent = 'Simulating 24-hour shift...';
-    shipTruck.classList.remove('pulse');
     setFanSpin(true);
     flicker(true);
     tankFill.style.height = '0%';
@@ -922,7 +868,6 @@
     flicker(false);
     factoryStatus.classList.add('idle');
     factoryStatus.textContent = 'Idle';
-    shipTruck.classList.add('pulse');
     onDone();
   }
 
@@ -1016,7 +961,6 @@
     hourNum.textContent = '0';
     factoryStatus.classList.add('idle');
     factoryStatus.textContent = 'Idle';
-    shipTruck.classList.remove('pulse');
     setFanSpin(false);
     flicker(false);
     updateIdleTankPreview();
