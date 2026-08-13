@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Control a Haber-Bosch Ammonia Plant</title>
+<title>Haber-Bosch Simulation: Ammonia Plant</title>
 <style>
   :root{
     --accent:#4fc3f7;
@@ -39,7 +39,21 @@
     z-index:50;
     background:linear-gradient(180deg, #2b2b2b 0%, #141414 100%);
     border-bottom:2px solid #050505;
-    padding:14px 20px;
+    padding:10px 20px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  header .logo{
+    height:auto;
+    max-height:48px;
+    width:auto;
+    max-width:140px;
+    object-fit:contain;
+    background:#fff;
+    border-radius:6px;
+    padding:3px 6px;
+    flex-shrink:0;
   }
   header h1{
     margin:0;
@@ -107,7 +121,7 @@
 
   .plant-diagram{
     position:relative;
-    height:260px;
+    height:280px;
     background:
       radial-gradient(ellipse at 30% 30%, #16294f 0%, transparent 60%),
       radial-gradient(ellipse at 70% 70%, #14264a 0%, transparent 60%),
@@ -179,6 +193,7 @@
   }
   .equation-badge .eq-text{font-size:1rem;font-weight:800;color:#333;}
   .equation-badge .eq-text .arrow{color:#555;margin:0 6px;}
+  .equation-badge .eq-sub{font-size:0.68rem;font-weight:700;color:#7a1a1a;letter-spacing:0.2px;}
   .legend-dots{display:flex;gap:12px;}
   .legend-dots .dot{display:inline-flex;align-items:center;gap:4px;font-size:0.62rem;color:#555;font-weight:600;}
   .legend-dots .swatch{width:8px;height:8px;border-radius:50%;display:inline-block;}
@@ -465,8 +480,10 @@
 <body>
 
 <header>
-  <h1>⚗️ Control a Haber-Bosch Ammonia Plant</h1>
-  <div class="sub">Industrial reactor economics &amp; equilibrium sandbox</div>
+  <img class="logo" src="cit_logo.png" alt="Calvin Institute of Technology logo" onerror="this.style.display='none'">
+  <div>
+    <h1>⚗️ Haber-Bosch Simulation: Ammonia Plant</h1>
+  </div>
 </header>
 
 <main class="dashboard">
@@ -476,23 +493,27 @@
     <div class="hour-badge"><div class="num" id="hourNum">0</div><div class="lbl">24 Hours</div></div>
 
     <div class="plant-diagram" id="plantDiagram">
-      <div class="pd-el intake-box" style="left:4%;top:14%;width:7%;height:16%;"></div>
-      <div class="pd-el intake-box" style="left:4%;top:54%;width:7%;height:16%;"></div>
-      <div class="pd-el pipe" style="left:9%;top:22%;width:1.5%;height:28%;"></div>
-      <div class="pd-el pipe" style="left:9%;top:54%;width:1.5%;height:12%;"></div>
-      <div class="pd-el pipe" style="left:9%;top:44%;width:26%;height:9%;"></div>
-      <div class="pd-el fan-wrap" style="left:17%;top:32%;"><div class="fan-blades" id="fanL"></div></div>
-      <div class="pd-el fan-wrap" style="left:27%;top:32%;"><div class="fan-blades" id="fanR"></div></div>
-      <div class="pd-el pipe" style="left:35%;top:44%;width:6%;height:9%;"></div>
-      <div class="pd-el reactor-box" style="left:41%;top:22%;width:13%;height:48%;">
+      <div class="pd-el intake-box" style="left:2%;top:8%;width:8%;height:18%;"></div>
+      <div class="pd-el intake-box" style="left:2%;top:58%;width:8%;height:18%;"></div>
+      <div class="pd-el pipe" style="left:10%;top:26%;width:1.6%;height:18%;"></div>
+      <div class="pd-el pipe" style="left:10%;top:53%;width:1.6%;height:5%;"></div>
+      <div class="pd-el pipe" style="left:10%;top:44%;width:28%;height:9%;"></div>
+      <div class="pd-el fan-wrap" style="left:16%;top:31%;"><div class="fan-blades" id="fanL"></div></div>
+      <div class="pd-el fan-wrap" style="left:27%;top:31%;"><div class="fan-blades" id="fanR"></div></div>
+      <div class="pd-el pipe" style="left:38%;top:44%;width:6%;height:9%;"></div>
+      <div class="pd-el reactor-box" style="left:44%;top:14%;width:14%;height:60%;">
         <span class="flame-glow" id="flameEl">🔥</span>
       </div>
-      <div class="pd-el pipe" style="left:54%;top:44%;width:6%;height:9%;"></div>
-      <div class="pd-el tank" style="left:60%;top:26%;width:11%;height:40%;">
+      <div class="pd-el pipe" style="left:58%;top:44%;width:6%;height:9%;"></div>
+      <div class="pd-el tank" style="left:64%;top:16%;width:12%;height:56%;">
         <div class="tank-fill" id="tankFill"></div>
       </div>
+      <div class="pd-el pipe" style="left:76%;top:44%;width:5%;height:9%;"></div>
+      <div class="pd-el pipe" style="left:80.4%;top:10%;width:1.6%;height:34%;"></div>
+      <div class="pd-el intake-box" style="left:76%;top:3%;width:9%;height:8%;"></div>
       <div class="equation-badge">
         <div class="eq-text">N₂ + 3H₂ <span class="arrow">⇌</span> 2NH₃</div>
+        <div class="eq-sub">ΔH = −92 kJ/mol</div>
         <div class="legend-dots">
           <span class="dot"><span class="swatch n2"></span>N₂</span>
           <span class="dot"><span class="swatch h2"></span>H₂</span>
