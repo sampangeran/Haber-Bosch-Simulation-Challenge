@@ -295,12 +295,30 @@
   .sb-darkblue{background:linear-gradient(#3a5ea8,#203a70);}
 
   .cat-card .radio-row{
-    display:flex;align-items:center;gap:8px;
+    display:flex;align-items:center;flex-wrap:wrap;gap:8px;
     font-size:0.78rem;color:var(--text);
     padding:4px 2px;
     cursor:pointer;
     text-align:left;
   }
+  .cat-card .radio-row .cat-name{flex:1;}
+  .cat-card .radio-row .cat-price{
+    font-size:0.66rem;
+    font-weight:700;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .cat-card .radio-row.active .cat-price{color:var(--accent);}
+  .cat-card .radio-row .cat-temp{
+    flex-basis:100%;
+    margin-left:22px;
+    font-size:0.6rem;
+    font-weight:700;
+    letter-spacing:0.3px;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .cat-card .radio-row.active .cat-temp{color:var(--amber);}
   .radio-circle{
     width:14px;height:14px;border-radius:50%;
     border:2px solid #7fd0e8;
@@ -553,9 +571,9 @@
 
       <div class="ctrl-card cat-card">
         <div class="ctrl-label" data-tip="Catalyst lowers activation energy for both directions. Better quality raises yield and cuts equilibration time dramatically, at higher variable cost.">Catalyst ⓘ</div>
-        <div class="radio-row active" data-cat="Regular"><span class="radio-circle"></span>Regular</div>
-        <div class="radio-row" data-cat="Improved"><span class="radio-circle"></span>Improved</div>
-        <div class="radio-row" data-cat="Highest"><span class="radio-circle"></span>Highest Quality</div>
+        <div class="radio-row active" data-cat="Regular"><span class="radio-circle"></span><span class="cat-name">Regular</span><span class="cat-price">+$0.00/ton</span><span class="cat-temp">Higher Temperature</span></div>
+        <div class="radio-row" data-cat="Improved"><span class="radio-circle"></span><span class="cat-name">Improved</span><span class="cat-price">+$3.52/ton</span><span class="cat-temp">Moderate Temperature</span></div>
+        <div class="radio-row" data-cat="Highest"><span class="radio-circle"></span><span class="cat-name">Highest Quality</span><span class="cat-price">+$10.00/ton</span><span class="cat-temp">Lower Temperature</span></div>
       </div>
 
       <div class="ctrl-card">
@@ -644,7 +662,7 @@
   <div class="dark-panel">
     <h2>📘 Learning Notes</h2>
     <p><strong>Le Chatelier's Principle:</strong> The Haber-Bosch reaction (N₂ + 3H₂ ⇌ 2NH₃) converts 4 moles of gas into 2, so <strong>increasing pressure</strong> shifts equilibrium toward NH₃, raising yield. It's also exothermic (ΔH = −92 kJ/mol), so <strong>increasing temperature</strong> shifts equilibrium back toward reactants, lowering yield — even though it speeds up how fast equilibrium is reached. This is the central industrial trade-off: hot enough to react quickly, cool enough to convert well. Catalysts don't shift equilibrium at all — they only get you there faster, which is why they mainly affect <code>time to equilibrate</code>, not <code>yield</code> as strongly.</p>
-    <p><strong>Economics:</strong> <code>Total Cost = Variable Cost + Fixed Cost / Output</code>. Since Fixed Cost (12000/day) is spread over however many tons you make, higher output dilutes fixed cost per ton — up to a point. <code>Net Profit = (Market Price − Total Cost) × Output</code>. The plant is profitable whenever Total Cost stays below the $366/ton market price. Push conditions too far (too hot, too little residence time) and <code>Output → 0</code>, which is an automatic Shutdown with a flat −$12,000/day loss (pure fixed-cost bleed, no revenue).</p>
+    <p><strong>Economics:</strong> <code>Total Cost = Variable Cost + Fixed Cost / Output</code>. Since Fixed Cost (12000/day) is spread over however many tons you make, higher output dilutes fixed cost per ton — up to a point. <code>Net Profit = (Market Price − Total Cost) × Output</code>. The plant is profitable whenever Total Cost stays below the $366/ton market price. Push conditions too far (too hot, too little residence time) and <code>Output → 0</code>, which is an automatic Shutdown — the loss becomes <code>−(Variable Cost + Fixed Cost)</code>/day, since no tons are produced to spread the fixed cost over or generate revenue against the variable cost rate.</p>
   </div>
 </div>
 
@@ -730,7 +748,7 @@
     let totalCost, netProfit;
     if (Output === 0) {
       totalCost = null;
-      netProfit = -12000;
+      netProfit = -(varCost + fixedCost);
     } else {
       totalCost = varCost + (fixedCost / Output);
       netProfit = (marketPrice - totalCost) * Output;
@@ -786,15 +804,9 @@
     return Math.max(0, Math.min(100, (r.Output / 300) * 100));
   }
 
-  function updateIdleTankPreview(){
-    if (isRunning) return;
-    tankFill.style.height = liveGaugePct() + '%';
-  }
-
   function refreshLiveViews(){
     syncLabels();
     updateLiveEquilibrium();
-    updateIdleTankPreview();
   }
 
   // ---------- CONTROL EVENTS (stepper buttons) ----------
@@ -919,7 +931,7 @@
       good: 'Good — Net Profit above $10,000/day',
       marginal: 'Marginal — Net Profit above $0/day',
       loss: 'Loss — Net Profit at or below $0/day',
-      shutdown: 'Shutdown — Output is 0, flat $12,000/day loss'
+      shutdown: 'Shutdown — Output is 0, loss equals Variable Cost + Fixed Cost/day'
     };
     profitBanner.className = 'profit-banner ' + r.status;
     profitBanner.style.display = 'block';
@@ -984,7 +996,7 @@
     factoryStatus.textContent = 'Idle';
     setFanSpin(false);
     flicker(false);
-    updateIdleTankPreview();
+    tankFill.style.height = '0%';
   }
 
   // ---------- MODAL ----------
