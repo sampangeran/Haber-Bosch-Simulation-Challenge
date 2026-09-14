@@ -650,14 +650,14 @@
 
     <div class="ctrl-grid">
       <div class="ctrl-card">
-        <div class="ctrl-label" data-tip="Higher pressure shifts equilibrium toward NH3 since the reaction reduces gas moles from 4 to 2, increasing yield but raising compression cost and equilibration time.">Pressure ⓘ</div>
+        <div class="ctrl-label" data-tip="Higher pressure shifts equilibrium toward NH3 since the reaction reduces gas moles from 4 to 2, increasing yield but raising compression cost and equilibration time. Above 450 atm, equipment stress adds an exponentially rising cost surcharge.">Pressure ⓘ</div>
         <button class="stepper-btn sb-red" data-key="pressure" data-dir="up">▲</button>
         <div class="value-box"><span id="pressureVal">300</span><span class="unit">Atm</span></div>
         <button class="stepper-btn sb-green" data-key="pressure" data-dir="down">▼</button>
       </div>
 
       <div class="ctrl-card">
-        <div class="ctrl-label" data-tip="The exothermic reaction means higher temperature speeds kinetics but lowers equilibrium yield per Le Chatelier's principle. Optimal trade-off is around 400–500°C with a good catalyst.">Temperature ⓘ</div>
+        <div class="ctrl-label" data-tip="The exothermic reaction means higher temperature speeds kinetics but lowers equilibrium yield per Le Chatelier's principle. Optimal trade-off is around 400–500°C with a good catalyst. Above 500°C, equipment stress adds an exponentially rising cost surcharge.">Temperature ⓘ</div>
         <button class="stepper-btn sb-red" data-key="temperature" data-dir="up">▲</button>
         <div class="value-box"><span id="temperatureVal">200</span><span class="unit">°C</span></div>
         <button class="stepper-btn sb-lightblue" data-key="temperature" data-dir="down">▼</button>
@@ -724,7 +724,7 @@
         <div class="gauge-marks"><span>0</span><span>150</span><span>300</span></div>
       </div>
 
-      <div class="op-row" data-tip="Feed gas, compression, heating, cooling, catalyst, and purge losses, per ton.">
+      <div class="op-row" data-tip="Feed gas, compression, heating, cooling, catalyst, and purge losses, per ton. Rises exponentially once Temperature exceeds 500°C and/or Pressure exceeds 450 atm, reflecting added equipment stress at extreme conditions.">
         <span class="op-label">Variable Costs</span>
         <div class="op-value-wrap"><div class="op-value" id="outVarCost">$0</div><span class="op-unit">/Ton</span></div>
       </div>
@@ -732,13 +732,13 @@
         <span class="op-label">Fixed Costs</span>
         <div class="op-value-wrap"><div class="op-value">$12,000</div><span class="op-unit">/Day</span></div>
       </div>
-      <div class="op-row" data-tip="Ammonia spot price, always $366 per ton.">
-        <span class="op-label">Market Price</span>
-        <div class="op-value-wrap"><div class="op-value">$366</div><span class="op-unit">/Ton</span></div>
-      </div>
-      <div class="op-row" data-tip="Variable plus fixed cost per ton. Decreases as output rises. Plant is profitable below $366/ton.">
+      <div class="op-row" data-tip="Total Cost = Variable Cost + Fixed Cost, in dollars for the day.">
         <span class="op-label">Total Cost</span>
-        <div class="op-value-wrap"><div class="op-value" id="outTotalCost">$0</div><span class="op-unit">/Ton</span></div>
+        <div class="op-value-wrap"><div class="op-value" id="outTotalCost">$0</div><span class="op-unit">/Day</span></div>
+      </div>
+      <div class="op-row" data-tip="Revenue from selling the ammonia produced: Market Price ($366/ton, fixed) × Total Output.">
+        <span class="op-label">Revenue</span>
+        <div class="op-value-wrap"><div class="op-value" id="outRevenue">$0</div><span class="op-unit">/Day</span></div>
       </div>
     </div>
 
@@ -756,7 +756,7 @@
   <div class="dark-panel">
     <h2>📘 Learning Notes</h2>
     <p><strong>Le Chatelier's Principle:</strong> The Haber-Bosch reaction (N₂ + 3H₂ ⇌ 2NH₃) converts 4 moles of gas into 2, so <strong>increasing pressure</strong> shifts equilibrium toward NH₃, raising yield. It's also exothermic (ΔH = −92 kJ/mol), so <strong>increasing temperature</strong> shifts equilibrium back toward reactants, lowering yield — even though it speeds up how fast equilibrium is reached. This is the central industrial trade-off: hot enough to react quickly, cool enough to convert well. Catalysts don't shift equilibrium at all — they only get you there faster, which is why they mainly affect <code>time to equilibrate</code>, not <code>yield</code> as strongly.</p>
-    <p><strong>Economics:</strong> <code>Total Cost = Variable Cost + Fixed Cost / Output</code>. Since Fixed Cost (12000/day) is spread over however many tons you make, higher output dilutes fixed cost per ton — up to a point. <code>Net Profit = (Market Price − Total Cost) × Output</code>. The plant is profitable whenever Total Cost stays below the $366/ton market price. Push conditions too far (too hot, too little residence time) and <code>Output → 0</code>, which is an automatic Shutdown — the loss becomes <code>−(Variable Cost + Fixed Cost)</code>/day, since no tons are produced to spread the fixed cost over or generate revenue against the variable cost rate.</p>
+    <p><strong>Economics:</strong> <code>Revenue = Market Price ($366/ton, fixed) × Total Output</code>. <code>Total Cost = Variable Cost + Fixed Cost</code>, both in dollars for the day — Variable Cost here is the per-ton rate shown above multiplied by Total Output, and Fixed Cost (12,000/day) never changes regardless of output. <code>Net Profit = Revenue − Total Cost</code>. The more tons you make, the more that fixed overhead gets spread out, so the plant is profitable whenever Revenue exceeds Total Cost. Push conditions too far (too hot, too little residence time) and <code>Output → 0</code>, which is an automatic Shutdown: Revenue drops to $0, but Total Cost doesn't — the plant still incurs its per-ton variable cost rate plus the full Fixed Cost, so the loss equals Total Cost itself.</p>
   </div>
 </div>
 
@@ -837,16 +837,34 @@
     varCost += (Purge - 10) * 1.40;
     varCost += (Math.abs(Cool) - 100) * 0.50;
 
+    // Extreme-condition surcharge: equipment stress rises sharply once
+    // temperature pushes past 500C and/or pressure past 450 atm. Each
+    // condition contributes its own exponential term, and they stack
+    // independently if both thresholds are exceeded at once.
+    const tempExcess = Math.max(0, T_C - 500);
+    const pressureExcess = Math.max(0, P - 450);
+    const tempSurcharge = tempExcess > 0 ? 0.5 * (Math.exp(0.025 * tempExcess) - 1) : 0;
+    const pressureSurcharge = pressureExcess > 0 ? 0.5 * (Math.exp(0.03 * pressureExcess) - 1) : 0;
+    varCost += tempSurcharge + pressureSurcharge;
+
     const fixedCost = 12000;
     const marketPrice = 366;
-    let totalCost, netProfit;
+    let totalCostPerTon, netProfit, revenue, totalVarCost, totalCostDollars;
     if (Output === 0) {
-      totalCost = null;
-      netProfit = -(varCost + fixedCost);
+      totalCostPerTon = null;
+      revenue = 0;
+      totalVarCost = 0;
+      // Shutdown floor: even with zero output, the plant still bleeds its
+      // per-ton variable cost rate plus the full fixed cost for the day.
+      totalCostDollars = varCost + fixedCost;
     } else {
-      totalCost = varCost + (fixedCost / Output);
-      netProfit = (marketPrice - totalCost) * Output;
+      totalCostPerTon = varCost + (fixedCost / Output);
+      revenue = marketPrice * Output;
+      totalVarCost = varCost * Output;
+      totalCostDollars = totalVarCost + fixedCost;
     }
+    // Net Profit = Revenue - (Variable Cost + Fixed Cost)
+    netProfit = revenue - totalCostDollars;
 
     let status;
     if (Output === 0) status = 'shutdown';
@@ -855,7 +873,7 @@
     else if (netProfit > 0) status = 'marginal';
     else status = 'loss';
 
-    return { X_eq, t_eq, Output, varCost, fixedCost, marketPrice, totalCost, netProfit, status, f_eff, flow_factor, cooling_factor };
+    return { X_eq, t_eq, Output, varCost, fixedCost, marketPrice, totalCostPerTon, revenue, totalVarCost, totalCostDollars, netProfit, status, f_eff, flow_factor, cooling_factor, tempSurcharge, pressureSurcharge };
   }
 
   // ---------- DOM REFS ----------
@@ -1052,7 +1070,8 @@
     el('outTime').textContent = r.t_eq >= 1440 ? '>24h' : r.t_eq.toFixed(2);
     el('outTotal').textContent = r.Output;
     el('outVarCost').textContent = fmtMoney2(r.varCost);
-    el('outTotalCost').textContent = r.Output === 0 ? 'No output' : fmtMoney2(r.totalCost);
+    el('outRevenue').textContent = fmtMoney(Math.round(r.revenue));
+    el('outTotalCost').textContent = fmtMoney(Math.round(r.totalCostDollars));
 
     const profitEl = el('outProfit');
     profitEl.textContent = fmtMoney(Math.round(r.netProfit));
@@ -1083,7 +1102,7 @@
       pressure: state.pressure, temperature: state.temperature, catalyst: state.catalyst,
       flow: state.flow, purge: state.purge, cooling: state.cooling,
       X_eq: r.X_eq, t_eq: r.t_eq, Output: r.Output, varCost: r.varCost,
-      totalCost: r.totalCost, netProfit: r.netProfit, status: r.status, timestamp: new Date()
+      totalCostDollars: r.totalCostDollars, netProfit: r.netProfit, status: r.status, timestamp: new Date()
     });
     renderResultsTable();
   }
@@ -1100,7 +1119,7 @@
         <td>${r.flow}</td><td>${r.purge}%</td><td>${r.cooling}</td>
         <td>${r.X_eq.toFixed(2)}</td><td>${r.t_eq >= 1440 ? '>24h' : r.t_eq.toFixed(2)}</td>
         <td>${r.Output}</td><td>${fmtMoney2(r.varCost)}</td>
-        <td>${r.Output === 0 ? 'No output' : fmtMoney2(r.totalCost)}</td>
+        <td>${fmtMoney(Math.round(r.totalCostDollars))}</td>
         <td>${fmtMoney(Math.round(r.netProfit))}</td>
         <td><span class="status-pill ${r.status}">${r.status.toUpperCase()}</span></td>
       </tr>`;
@@ -1115,6 +1134,7 @@
     el('outTime').textContent = '0';
     el('outTotal').textContent = '0';
     el('outVarCost').textContent = '$0';
+    el('outRevenue').textContent = '$0';
     el('outTotalCost').textContent = '$0';
     const profitEl = el('outProfit');
     profitEl.textContent = '$0';
