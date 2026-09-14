@@ -104,17 +104,27 @@
     position:relative;
     box-shadow:inset 0 0 30px rgba(0,0,0,0.5);
   }
+  .top-right-row{
+    display:flex;
+    align-items:flex-start;
+    justify-content:flex-end;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:10px;
+  }
+  .bottom-right-row{
+    display:flex;
+    justify-content:flex-end;
+    margin-top:10px;
+  }
   .hour-badge{
-    position:absolute;
-    top:14px;
-    left:14px;
     background:#c9c9c9;
     border:2px solid #9a9a9a;
     border-radius:6px;
     padding:6px 14px;
     text-align:center;
-    z-index:5;
     box-shadow:0 2px 4px rgba(0,0,0,0.4);
+    flex-shrink:0;
   }
   .hour-badge .num{font-size:1.5rem;font-weight:800;color:#333;line-height:1;}
   .hour-badge .lbl{font-size:0.62rem;color:#555;text-transform:uppercase;letter-spacing:0.3px;}
@@ -130,8 +140,63 @@
     overflow:hidden;
   }
   .pd-el{position:absolute;box-sizing:border-box;}
-  .intake-box{background:#cbb994;border:2px solid #8d7c5c;border-radius:3px;}
-  .pipe{background:#cbb994;border:1px solid #8d7c5c;}
+  .intake-box{background:#cbb994;border:2px solid #8d7c5c;border-radius:3px;display:flex;align-items:center;justify-content:center;}
+  .tank-label{font-size:0.62rem;font-weight:800;color:#3a2c22;letter-spacing:0.3px;pointer-events:none;}
+  .intake-box.n2.active{animation:tankPulseN2 0.8s ease-in-out infinite;}
+  .intake-box.h2.active{animation:tankPulseH2 0.8s ease-in-out infinite;}
+  .intake-box.purge-active{animation:tankPulsePurge 0.8s ease-in-out infinite;}
+  @keyframes tankPulseN2{0%,100%{box-shadow:0 0 0 rgba(79,195,247,0);}50%{box-shadow:0 0 12px 4px rgba(79,195,247,0.8);}}
+  @keyframes tankPulseH2{0%,100%{box-shadow:0 0 0 rgba(255,213,79,0);}50%{box-shadow:0 0 12px 4px rgba(255,213,79,0.8);}}
+  @keyframes tankPulsePurge{0%,100%{box-shadow:0 0 0 rgba(255,167,38,0);}50%{box-shadow:0 0 12px 4px rgba(255,167,38,0.8);}}
+  .purge-label{
+    color:#9aa5b3;
+    font-size:0.62rem;
+    font-weight:700;
+    text-align:center;
+    letter-spacing:0.3px;
+    text-transform:uppercase;
+    pointer-events:none;
+  }
+  .purge-puff{
+    position:absolute;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(220,220,220,0.85) 0%, rgba(220,220,220,0) 70%);
+    pointer-events:none;
+    animation:puffRise 1.1s ease-out forwards;
+  }
+  @keyframes puffRise{
+    0%{transform:translate(0,0) scale(0.5);opacity:0.8;}
+    100%{transform:translate(var(--puffx,10px),-46px) scale(1.6);opacity:0;}
+  }
+  .pipe{background:#cbb994;border:1px solid #8d7c5c;overflow:hidden;}
+  .pipe.ph.flow::after, .pipe.pv.flow::after{
+    content:'';
+    position:absolute;
+    inset:0;
+  }
+  .pipe.ph.flow::after{
+    background:repeating-linear-gradient(
+      90deg,
+      rgba(79,195,247,0) 0px, rgba(79,195,247,0) 10px,
+      rgba(120,215,255,0.75) 10px, rgba(120,215,255,0.75) 16px,
+      rgba(79,195,247,0) 16px, rgba(79,195,247,0) 26px
+    );
+    background-size:26px 100%;
+    animation:flowRight 0.7s linear infinite;
+  }
+  .pipe.pv.flow::after{
+    background:repeating-linear-gradient(
+      180deg,
+      rgba(79,195,247,0) 0px, rgba(79,195,247,0) 10px,
+      rgba(120,215,255,0.75) 10px, rgba(120,215,255,0.75) 16px,
+      rgba(79,195,247,0) 16px, rgba(79,195,247,0) 26px
+    );
+    background-size:100% 26px;
+    animation:flowDown 0.7s linear infinite;
+  }
+  @keyframes flowRight{from{background-position-x:0;}to{background-position-x:26px;}}
+  @keyframes flowDown{from{background-position-y:0;}to{background-position-y:26px;}}
+  .pipe.pv.flow-up.flow::after{animation-direction:reverse;}
   .fan-wrap{
     width:56px;height:56px;border-radius:50%;
     background:#cbb994;border:2px solid #8d7c5c;
@@ -199,9 +264,6 @@
     transition:height .4s ease;
   }
   .equation-badge{
-    position:absolute;
-    left:14px;
-    bottom:12px;
     display:flex;
     flex-direction:column;
     align-items:flex-start;
@@ -211,6 +273,7 @@
     border-radius:6px;
     padding:8px 14px;
     box-shadow:0 2px 4px rgba(0,0,0,0.4);
+    flex-shrink:0;
   }
   .equation-badge .eq-text{font-size:1rem;font-weight:800;color:#333;}
   .equation-badge .eq-text .arrow{color:#555;margin:0 6px;}
@@ -530,27 +593,36 @@
 
   <!-- PLANT DIAGRAM (full width) -->
   <div class="diagram-panel">
-    <div class="hour-badge"><div class="num" id="hourNum">0</div><div class="lbl">24 Hours</div></div>
+    <div class="top-right-row">
+      <div class="hour-badge"><div class="num" id="hourNum">0</div><div class="lbl">24 Hours</div></div>
+    </div>
 
     <div class="plant-diagram" id="plantDiagram">
-      <div class="pd-el intake-box" style="left:2%;top:8%;width:8%;height:18%;"></div>
-      <div class="pd-el intake-box" style="left:2%;top:58%;width:8%;height:18%;"></div>
-      <div class="pd-el pipe" style="left:10%;top:26%;width:1.6%;height:18%;"></div>
-      <div class="pd-el pipe" style="left:10%;top:53%;width:1.6%;height:5%;"></div>
-      <div class="pd-el pipe" style="left:10%;top:44%;width:28%;height:9%;"></div>
+      <div class="pd-el intake-box n2" id="tankN2" style="left:2%;top:8%;width:8%;height:18%;"><span class="tank-label">N₂</span></div>
+      <div class="pd-el intake-box h2" id="tankH2" style="left:2%;top:58%;width:8%;height:18%;"><span class="tank-label">H₂</span></div>
+      <div class="pd-el pipe ph" style="left:9.7%;top:15.9%;width:3.3%;height:2.2%;"></div>
+      <div class="pd-el pipe pv" id="pipeN2" style="left:12.3%;top:16%;width:2.2%;height:28.5%;"></div>
+      <div class="pd-el pipe ph" style="left:9.7%;top:65.9%;width:3.3%;height:2.2%;"></div>
+      <div class="pd-el pipe pv flow-up" id="pipeH2" style="left:12.3%;top:52.5%;width:2.2%;height:15.6%;"></div>
+      <div class="pd-el pipe ph" style="left:10%;top:44%;width:28%;height:9%;"></div>
       <div class="pd-el fan-wrap" style="left:16%;top:31%;"><div class="fan-blades" id="fanL"></div></div>
       <div class="pd-el fan-wrap" style="left:27%;top:31%;"><div class="fan-blades" id="fanR"></div></div>
-      <div class="pd-el pipe" style="left:38%;top:44%;width:6%;height:9%;"></div>
+      <div class="pd-el pipe ph" style="left:38%;top:44%;width:6%;height:9%;"></div>
       <div class="pd-el reactor-box" style="left:44%;top:14%;width:14%;height:60%;">
         <span class="flame-glow" id="flameEl">🔥</span>
       </div>
-      <div class="pd-el pipe" style="left:58%;top:44%;width:6%;height:9%;"></div>
+      <div class="pd-el pipe ph" style="left:58%;top:44%;width:6%;height:9%;"></div>
       <div class="pd-el tank" style="left:64%;top:16%;width:12%;height:56%;">
         <div class="tank-fill" id="tankFill"></div>
       </div>
-      <div class="pd-el pipe" style="left:76%;top:44%;width:5%;height:9%;"></div>
-      <div class="pd-el pipe" style="left:80.4%;top:10%;width:1.6%;height:34%;"></div>
-      <div class="pd-el intake-box" style="left:76%;top:3%;width:9%;height:8%;"></div>
+      <div class="pd-el purge-label" style="left:64%;top:8%;width:12%;text-align:center;">NH₃ Tank</div>
+      <div class="pd-el pipe ph" style="left:75.3%;top:44%;width:5.7%;height:9%;"></div>
+      <div class="pd-el pipe pv flow-up" id="pipeVent" style="left:80.1%;top:9%;width:2.2%;height:36%;"></div>
+      <div class="pd-el intake-box" id="purgeStack" style="left:76%;top:3%;width:9%;height:8%;"></div>
+      <div class="pd-el purge-label" style="left:85.5%;top:4%;width:14%;text-align:left;">Purge Stack</div>
+    </div>
+
+    <div class="bottom-right-row">
       <div class="equation-badge">
         <div class="eq-text">N₂ + 3H₂ <span class="arrow">⇌</span> 2NH₃</div>
         <div class="eq-sub">ΔH = −92 kJ/mol</div>
@@ -601,7 +673,7 @@
       <div class="ctrl-card">
         <div class="ctrl-label" data-tip="Flow rate scales total output proportionally. It does not change the equilibrium yield or the time to equilibrate.">Flow Rate ⓘ</div>
         <button class="stepper-btn sb-magenta" data-key="flow" data-dir="up">▲</button>
-        <div class="value-box"><span id="flowVal">13800</span><span class="unit">V₀</span></div>
+        <div class="value-box"><span id="flowVal">13800</span><span class="unit">m³/hour</span></div>
         <button class="stepper-btn sb-teal" data-key="flow" data-dir="down">▼</button>
       </div>
 
@@ -796,6 +868,9 @@
   const clockFill = el('clockFill'), clockText = el('clockText'), clockPct = el('clockPct');
   const hourNum = el('hourNum'), factoryStatus = el('factoryStatus');
   const fanL = el('fanL'), fanR = el('fanR'), flameEl = el('flameEl');
+  const tankN2 = el('tankN2'), tankH2 = el('tankH2'), pipeN2 = el('pipeN2'), pipeH2 = el('pipeH2');
+  const purgeStack = el('purgeStack'), plantDiagram = el('plantDiagram');
+  const allPipes = document.querySelectorAll('.pd-el.pipe');
   const tankFill = el('tankFill');
   const gaugeFill = el('gaugeFill');
   const profitBanner = el('profitBanner');
@@ -861,6 +936,38 @@
     fanR.classList.toggle('spin', on);
   }
 
+  function setTanksActive(on){
+    tankN2.classList.toggle('active', on);
+    tankH2.classList.toggle('active', on);
+    purgeStack.classList.toggle('purge-active', on);
+    allPipes.forEach(p => p.classList.toggle('flow', on));
+  }
+
+  let puffInterval = null;
+  function spawnPurgePuff(){
+    const stackRect = purgeStack.getBoundingClientRect();
+    const diagramRect = plantDiagram.getBoundingClientRect();
+    const puff = document.createElement('div');
+    puff.className = 'purge-puff';
+    const size = 8 + Math.random()*6;
+    puff.style.width = size + 'px';
+    puff.style.height = size + 'px';
+    puff.style.left = (stackRect.left - diagramRect.left + stackRect.width/2 - size/2 + (Math.random()*10-5)) + 'px';
+    puff.style.top = (stackRect.top - diagramRect.top - 2) + 'px';
+    puff.style.setProperty('--puffx', (Math.random()*24 - 12) + 'px');
+    plantDiagram.appendChild(puff);
+    setTimeout(() => puff.remove(), 1150);
+  }
+
+  function setPurgePuffing(on){
+    if (puffInterval) { clearInterval(puffInterval); puffInterval = null; }
+    if (!on) return;
+    // higher purge rate -> more frequent venting puffs
+    const interval = Math.max(180, 800 - (state.purge - 5) * 24);
+    puffInterval = setInterval(spawnPurgePuff, interval);
+    spawnPurgePuff();
+  }
+
   function flicker(on){
     if (flameInterval) clearInterval(flameInterval);
     if (!on){
@@ -886,6 +993,8 @@
     factoryStatus.textContent = 'The Factory is running, please wait!';
     clockText.textContent = 'Simulating 24-hour shift...';
     setFanSpin(true);
+    setTanksActive(true);
+    setPurgePuffing(true);
     flicker(true);
     tankFill.style.height = '0%';
 
@@ -920,6 +1029,8 @@
     runBtn.textContent = 'RUN';
     isRunning = false;
     setFanSpin(false);
+    setTanksActive(false);
+    setPurgePuffing(false);
     flicker(false);
     factoryStatus.classList.add('idle');
     factoryStatus.textContent = 'Idle';
@@ -1017,6 +1128,8 @@
     factoryStatus.classList.add('idle');
     factoryStatus.textContent = 'Idle';
     setFanSpin(false);
+    setTanksActive(false);
+    setPurgePuffing(false);
     flicker(false);
     tankFill.style.height = '0%';
   }
