@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haber-Bosch Process Simulator & Engineering Challenge</title>
+  <style>
+    :root {
+      --bg-app: #070b14;
+      --bg-panel: #0f172a;
+      --bg-card: #162033;
+      --bg-input: #1e293b;
+      --border: #263449;
+      --border-bright: #3b5275;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --violet: #a78bfa;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* Top Command Bar */
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 18px;
+      background: linear-gradient(180deg, #0d1424 0%, #0a101d 100%);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand img {
+      height: 34px;
+      width: auto;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      padding: 2px;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #03121a;
+      letter-spacing: -0.5px;
+    }
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-bright); background: #26354d; }
+    .btn.primary { background: rgba(56,189,248,0.16); border-color: rgba(56,189,248,0.5); color: var(--cyan); }
+    .btn.primary:hover { background: rgba(56,189,248,0.26); }
+    .btn.success { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.5); color: var(--emerald); }
+    .btn.danger { background: rgba(244,63,94,0.16); border-color: rgba(244,63,94,0.5); color: var(--rose); }
+    .btn.active { background: var(--cyan); color: #05131f; border-color: var(--cyan); }
+
+    select.mission-select {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Alarm Strip */
+    .alarm-bar {
+      display: none;
+      padding: 7px 18px;
+      background: rgba(244,63,94,0.14);
+      border-bottom: 1px solid rgba(244,63,94,0.4);
+      color: #fecdd3;
+      font-size: 12px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .alarm-bar.visible { display: flex; }
+    .alarm-bar.warn {
+      background: rgba(245,158,11,0.14);
+      border-color: rgba(245,158,11,0.4);
+      color: #fde68a;
+    }
+
+    /* Main Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.95fr);
+      gap: 14px;
+      padding: 14px 18px 24px;
+      max-width: 1720px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1140px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      animation: pulse 1.6s infinite;
+    }
+    .dot-live.paused { background: var(--amber); box-shadow: none; animation: none; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Flowsheet Canvas */
+    .flowsheet-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #0f1b2e 0%, #080d18 100%);
+      height: 360px;
+    }
+    canvas#flowCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .flow-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    /* Stream Inspector Strip */
+    .inspector-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+      padding: 10px 14px;
+      background: #0b1220;
+      border-top: 1px solid var(--border);
+    }
+    .insp-cell {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+    }
+    .insp-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+    .insp-val { font-size: 13px; font-weight: 700; color: var(--text-main); margin-top: 2px; }
+
+    /* Analytics Tabs */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-app);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--bg-card); color: var(--cyan); }
+
+    .chart-area {
+      position: relative;
+      height: 295px;
+      padding: 10px 14px;
+    }
+    canvas.plot-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Physics Inspector Grid */
+    .physics-grid {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      padding: 12px 14px;
+      height: 295px;
+      overflow-y: auto;
+    }
+    .physics-grid.active { display: grid; }
+    .eq-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .eq-card h4 { font-size: 11px; color: var(--cyan); text-transform: uppercase; margin-bottom: 5px; }
+    .eq-formula { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+    .eq-vals { font-family: var(--font-mono); font-size: 12px; color: var(--text-main); line-height: 1.55; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--cyan);
+    }
+    .kpi-card.emerald::after { background: var(--emerald); }
+    .kpi-card.amber::after { background: var(--amber); }
+    .kpi-card.rose::after { background: var(--rose); }
+    .kpi-label { font-size: 11px; color: var(--text-muted); }
+    .kpi-value { font-size: 20px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+    /* Mission Card */
+    .mission-box {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mission-desc { font-size: 12px; color: var(--text-muted); }
+    .obj-list { display: flex; flex-direction: column; gap: 6px; }
+    .obj-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .obj-item.pass { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.08); }
+    .obj-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+    }
+    .obj-item.pass .obj-badge { background: rgba(16,185,129,0.22); color: var(--emerald); }
+
+    /* Controls */
+    .controls-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ctrl-group { display: flex; flex-direction: column; gap: 9px; }
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .ctrl-head label { color: var(--text-main); font-weight: 500; }
+    .ctrl-head span.val { color: var(--cyan); font-weight: 700; font-family: var(--font-mono); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--cyan);
+      border: 2px solid #071320;
+      box-shadow: 0 0 0 2px rgba(56,189,248,0.25);
+      transition: transform 0.1s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+    .select-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+    select.ctrl-select {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 20px;
+      display: inline-block;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-sw {
+      position: absolute; inset: 0;
+      background: var(--bg-input);
+      border: 1px solid var(--border-bright);
+      border-radius: 99px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .slider-sw::before {
+      content: "";
+      position: absolute;
+      height: 14px; width: 14px;
+      left: 2px; top: 2px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider-sw { background: rgba(56,189,248,0.3); border-color: var(--cyan); }
+    .switch input:checked + .slider-sw::before { transform: translateX(18px); background: var(--cyan); }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="cit_logo.png" alt="Logo" onerror="this.style.display='none'" />
+    <div class="brand-badge">NH₃</div>
+    <div>
+      <h1>Haber–Bosch Synthesis Simulator</h1>
+      <p>Gillespie–Beattie Equilibrium • Peng–Robinson Fugacity • Dyson–Simon Kinetics • Dynamic Recycle Loop</p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <select id="missionSelect" class="mission-select" title="Select Challenge">
+      <option value="sandbox">Mode: Free Sandbox</option>
+      <option value="m1">Mission 1: Equilibrium vs. Kinetics</option>
+      <option value="m2">Mission 2: Green Energy Optimizer</option>
+      <option value="m3">Mission 3: Inert Accumulation Crisis</option>
+      <option value="m4">Mission 4: Low-Pressure KAAP (Ru/C)</option>
+    </select>
+    <button id="btnPlay" class="btn primary">⏸ Pause</button>
+    <button id="btnSpeed" class="btn">Speed: 1×</button>
+    <button id="btnSteady" class="btn success" title="Fast-forward loop to steady state">⚡ Steady State</button>
+    <button id="btnReset" class="btn">↺ Reset Loop</button>
+  </div>
+</header>
+
+<div id="alarmBar" class="alarm-bar">
+  <span id="alarmText">⚠️ Alarm</span>
+  <button id="btnRestoreCat" class="btn danger" style="padding:3px 9px;font-size:11px;display:none;">Regenerate Catalyst</button>
+</div>
+
+<main class="workspace">
+  <!-- LEFT COLUMN: Interactive Flowsheet + Engineering Plots -->
+  <section class="left-col">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span id="liveDot" class="dot-live"></span>
+          Interactive Process Flow Diagram (Click any unit to inspect stream)
+        </div>
+        <div class="flow-legend">
+          <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>N₂</span>
+          <span class="legend-item"><span class="swatch" style="background:#e2e8f0"></span>H₂</span>
+          <span class="legend-item"><span class="swatch" style="background:#10b981"></span>NH₃</span>
+          <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>Ar Inert</span>
+        </div>
+      </div>
+
+      <div class="flowsheet-wrap">
+        <canvas id="flowCanvas"></canvas>
+      </div>
+
+      <div id="inspectorBar" class="inspector-bar">
+        <!-- Populated dynamically by selected unit -->
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Thermodynamic &amp; Kinetic Analytics</div>
+        <div class="tabs" id="chartTabs">
+          <button class="tab-btn active" data-tab="xt">X vs. T Equilibrium</button>
+          <button class="tab-btn" data-tab="axial">Axial Bed Profile</button>
+          <button class="tab-btn" data-tab="history">Dynamic Strip Chart</button>
+          <button class="tab-btn" data-tab="physics">Live Equations</button>
+        </div>
+      </div>
+      <div class="chart-area" id="chartWrap">
+        <canvas id="plotCanvas" class="plot-canvas"></canvas>
+      </div>
+      <div class="physics-grid" id="physicsGrid"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT COLUMN: KPIs, Mission Objectives, Interactive Controls -->
+  <aside class="right-col">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Plant Telemetry &amp; KPIs</div>
+        <span class="mono" id="simClock" style="font-size:11px;color:var(--text-muted)">t = 0.0 min</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card emerald">
+          <div class="kpi-label">Liquid NH₃ Production</div>
+          <div class="kpi-value mono" id="kpiProd">0.0 t/d</div>
+          <div class="kpi-sub mono" id="kpiProdSub">0.0 kmol/h</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">N₂ Conversion (Pass / Loop)</div>
+          <div class="kpi-value mono" id="kpiConv">0.0% / 0.0%</div>
+          <div class="kpi-sub mono" id="kpiEq">Eq. Limit: 0.0%</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">Specific Energy &amp; Peak T</div>
+          <div class="kpi-value mono" id="kpiEnergy">0.0 GJ/t</div>
+          <div class="kpi-sub mono" id="kpiTemp">Peak Bed: 0 °C</div>
+        </div>
+        <div class="kpi-card rose">
+          <div class="kpi-label">Catalyst Activity &amp; Inerts</div>
+          <div class="kpi-value mono" id="kpiCat">100.0%</div>
+          <div class="kpi-sub mono" id="kpiInert">Loop Ar: 0.0% | ΔP: 0.0 bar</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="missionPanel">
+      <div class="panel-header">
+        <div class="panel-title" id="missionTitle">Sandbox Mode</div>
+        <span class="mono" id="missionScore" style="font-size:11px;color:var(--emerald)">Ready</span>
+      </div>
+      <div class="mission-box">
+        <div class="mission-desc" id="missionDesc">
+          Explore full real-gas thermodynamics, Temkin–Pyzhev kinetics, recycle dynamics, and reactor thermal stability freely.
+        </div>
+        <div class="obj-list" id="objList"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Process Controls</div>
+        <div class="tabs" id="ctrlTabs">
+          <button class="tab-btn active" data-ctab="op">Operating</button>
+          <button class="tab-btn" data-ctab="rx">Reactor</button>
+          <button class="tab-btn" data-ctab="sep">Loop &amp; EOS</button>
+        </div>
+      </div>
+
+      <div class="controls-body">
+        <!-- Operating Controls -->
+        <div class="ctrl-group" id="ctab-op">
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Synthesis Pressure (P)</label><span class="val" id="v-P">200 bar</span></div>
+            <input type="range" id="s-P" min="40" max="350" step="5" value="200" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Bed 1 Inlet Temp (T_in)</label><span class="val" id="v-Tin">400 °C</span></div>
+            <input type="range" id="s-Tin" min="250" max="530" step="5" value="400" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Fresh Makeup Feed Flow</label><span class="val" id="v-F">500 kmol/h</span></div>
+            <input type="range" id="s-F" min="150" max="1400" step="25" value="500" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Makeup H₂ : N₂ Molar Ratio</label><span class="val" id="v-ratio">3.00 : 1</span></div>
+            <input type="range" id="s-ratio" min="1.5" max="4.5" step="0.05" value="3.0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Makeup Argon Inert Fraction</label><span class="val" id="v-inert">0.80 %</span></div>
+            <input type="range" id="s-inert" min="0" max="3.0" step="0.1" value="0.8" />
+          </div>
+        </div>
+
+        <!-- Reactor & Catalyst Controls -->
+        <div class="ctrl-group" id="ctab-rx" style="display:none;">
+          <div class="select-grid">
+            <div>
+              <span class="field-label">Catalyst Formulation</span>
+              <select id="sel-cat" class="ctrl-select">
+                <option value="fe_std">Promoted Fe (K₂O/Al₂O₃)</option>
+                <option value="fe_wustite">Wustite Fe₁₋ₓO (High-Act)</option>
+                <option value="ru_kaap">Ru/C + Cs (KAAP Low-P)</option>
+              </select>
+            </div>
+            <div>
+              <span class="field-label">Reactor Thermal Mode</span>
+              <select id="sel-mode" class="ctrl-select">
+                <option value="quench">3-Bed Interstage Quench</option>
+                <option value="cooled">Tube-Cooled Autothermal</option>
+                <option value="adiabatic">Single Adiabatic Bed</option>
+              </select>
+            </div>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Catalyst Volume (V_cat)</label><span class="val" id="v-V">6.0 m³</span></div>
+            <input type="range" id="s-V" min="1.5" max="15.0" step="0.5" value="6.0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Pellet Diameter (d_p — η vs ΔP)</label><span class="val" id="v-dp">3.0 mm</span></div>
+            <input type="range" id="s-dp" min="1.5" max="8.0" step="0.5" value="3.0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Interstage Quench / Cooling Duty</label><span class="val" id="v-cool">55 %</span></div>
+            <input type="range" id="s-cool" min="0" max="100" step="5" value="55" />
+          </div>
+        </div>
+
+        <!-- Separation & EOS Controls -->
+        <div class="ctrl-group" id="ctab-sep" style="display:none;">
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Condenser Flash Temp (T_cond)</label><span class="val" id="v-Tcond">-10 °C</span></div>
+            <input type="range" id="s-Tcond" min="-35" max="30" step="1" value="-10" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>Purge Valve Bleed Ratio</label><span class="val" id="v-purge">2.0 %</span></div>
+            <input type="range" id="s-purge" min="0.0" max="12.0" step="0.2" value="2.0" />
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:600">Real-Gas Fugacity (Peng–Robinson EOS)</div>
+              <div style="font-size:11px;color:var(--text-muted)">Computes φᵢ(T,P) &amp; Zᵢ instead of Ideal Gas (φ=1)</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chk-realgas" checked />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div style="font-weight:600">Pore Diffusion Resistance (η)</div>
+              <div style="font-size:11px;color:var(--text-muted)">Thiele modulus mass-transfer limit inside pellets</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chk-diff" checked />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. REAL THERMODYNAMICS & KINETIC CONSTANTS
+  // =========================================================================
+  const R_GAS = 8.314462618; // J/(mol*K)
+  const ATM_PER_BAR = 1 / 1.01325;
+
+  // Critical properties: [Tc (K), Pc (bar), omega, Mw (kg/kmol)]
+  const SPECIES = {
+    N2:  { Tc: 126.20, Pc: 33.98,  omega:  0.037, Mw: 28.014 },
+    H2:  { Tc:  33.19, Pc: 13.13,  omega: -0.216, Mw:  2.016 },
+    NH3: { Tc: 405.40, Pc: 113.53, omega:  0.253, Mw: 17.031 },
+    Ar:  { Tc: 150.86, Pc: 48.98,  omega: -0.002, Mw: 39.948 }
+  };
+
+  // Shomate/Polynomial Cp(T) in J/(mol*K) valid 250 - 1100 K
+  function cpSpecies(sp, T) {
+    const t = Math.max(220, Math.min(1200, T));
+    if (sp === "N2")  return 28.90 - 0.001571 * t + 8.081e-6 * t * t - 2.873e-9 * t * t * t;
+    if (sp === "H2")  return 27.14 + 0.009274 * t - 1.381e-5 * t * t + 7.645e-9 * t * t * t;
+    if (sp === "NH3") return 27.31 + 0.02383  * t + 1.707e-5 * t * t - 1.185e-8 * t * t * t;
+    return 20.786; // Ar
+  }
+
+  // Analytical integral of DeltaCp(T) from 298.15 K to T for N2 + 3H2 -> 2NH3
+  function deltaHrxn(T) {
+    // dCp = 2*Cp(NH3) - Cp(N2) - 3*Cp(H2)
+    // = c0 + c1*T + c2*T^2 + c3*T^3
+    const c0 = 2 * 27.31 - 28.90 - 3 * 27.14;                 // -55.70
+    const c1 = 2 * 0.02383 - (-0.001571) - 3 * 0.009274;      // 0.021409
+    const c2 = 2 * 1.707e-5 - 8.081e-6 - 3 * (-1.381e-5);     // 6.7489e-5
+    const c3 = 2 * (-1.185e-8) - (-2.873e-9) - 3 * 7.645e-9;  // -4.3762e-8
+    const T0 = 298.15;
+    const intT  = c0 * T  + 0.5 * c1 * T * T   + (c2 / 3) * T * T * T   + 0.25 * c3 * T * T * T * T;
+    const intT0 = c0 * T0 + 0.5 * c1 * T0 * T0 + (c2 / 3) * T0 * T0 * T0 + 0.25 * c3 * T0 * T0 * T0 * T0;
+    // Standard dH_298 for N2 + 3H2 -> 2NH3 is -92220 J/mol (i.e. -46110 J/mol NH3)
+    return -92220 + (intT - intT0); // J per mol N2 (per 2 mol NH3)
+  }
+
+  // Gillespie & Beattie (1930) equilibrium constant Ka for 0.5 N2 + 1.5 H2 <-> NH3 [atm^-1]
+  function gillespieBeattieKa(T) {
+    const t = Math.max(250, T);
+    const log10Ka =
+      -2.691122 * Math.log10(t)
+      - 5.519265e-5 * t
+      + 1.848863e-7 * t * t
+      + 2001.6 / t
+      + 2.6899;
+    return Math.pow(10, log10Ka);
+  }
+
+  // Peng-Robinson EOS pure-component fugacity coefficient phi_i(T, P_bar) & compressibility Z_i
+  function pengRobinsonPhi(sp, T, P_bar) {
+    const { Tc, Pc, omega } = SPECIES[sp];
+    const P_pa = P_bar * 1e5;
+    const Pc_pa = Pc * 1e5;
+    const Tr = T / Tc;
+    const kappa = 0.37464 + 1.54226 * omega - 0.26992 * omega * omega;
+    const sqrtTr = Math.sqrt(Math.max(0.05, Tr));
+    const alpha = Math.max(0.02, Math.pow(1 + kappa * (1 - sqrtTr), 2));
+    const a = 0.45724 * (R_GAS * R_GAS * Tc * Tc / Pc_pa) * alpha;
+    const b = 0.07780 * (R_GAS * Tc / Pc_pa);
+    const A = (a * P_pa) / (R_GAS * R_GAS * T * T);
+    const B = (b * P_pa) / (R_GAS * T);
+
+    // Solve Z^3 + c2*Z^2 + c1*Z + c0 = 0 (Cardano / trigonometric + Newton polish)
+    const c2 = -(1 - B);
+    const c1 = A - 3 * B * B - 2 * B;
+    const c0 = -(A * B - B * B - B * B * B);
+
+    const Q = (c2 * c2 - 3 * c1) / 9;
+    const R = (2 * c2 * c2 * c2 - 9 * c2 * c1 + 27 * c0) / 54;
+    const disc = R * R - Q * Q * Q;
+    let Z;
+    if (disc >= 0) {
+      const s = Math.sqrt(disc);
+      const u = Math.cbrt(-R + s);
+      const v = Math.cbrt(-R - s);
+      Z = u + v - c2 / 3;
+    } else {
+      const theta = Math.acos(Math.max(-1, Math.min(1, R / Math.sqrt(Q * Q * Q))));
+      const r0 = -2 * Math.sqrt(Q) * Math.cos(theta / 3) - c2 / 3;
+      const r1 = -2 * Math.sqrt(Q) * Math.cos((theta + 2 * Math.PI) / 3) - c2 / 3;
+      const r2 = -2 * Math.sqrt(Q) * Math.cos((theta - 2 * Math.PI) / 3) - c2 / 3;
+      Z = Math.max(r0, r1, r2);
+    }
+    Z = Math.max(B + 1e-4, Z);
+
+    const sqrt2 = Math.SQRT2;
+    const ratio = (Z + (1 + sqrt2) * B) / Math.max(1e-6, Z + (1 - sqrt2) * B);
+    const lnPhi = (Z - 1) - Math.log(Math.max(1e-6, Z - B)) - (A / (2 * sqrt2 * B)) * Math.log(Math.max(1e-6, ratio));
+    const phi = Math.exp(Math.max(-3, Math.min(3, lnPhi)));
+    return { phi, Z };
+  }
+
+  function getFugacities(T, P_bar, useRealGas) {
+    if (!useRealGas) {
+      return {
+        N2:  { phi: 1, Z: 1 },
+        H2:  { phi: 1, Z: 1 },
+        NH3: { phi: 1, Z: 1 },
+        Ar:  { phi: 1, Z: 1 }
+      };
+    }
+    return {
+      N2:  pengRobinsonPhi("N2", T, P_bar),
+      H2:  pengRobinsonPhi("H2", T, P_bar),
+      NH3: pengRobinsonPhi("NH3", T, P_bar),
+      Ar:  pengRobinsonPhi("Ar", T, P_bar)
+    };
+  }
+
+  // NH3 saturation vapor pressure (bar) via NIST Antoine equation
+  function nh3VaporPressureBar(T) {
+    const Tc = Math.max(195, Math.min(404, T));
+    // Valid ~195 - 390 K: log10(P_bar) = 4.86886 - 1113.928 / (T - 10.409)
+    const logP = 4.86886 - 1113.928 / (Tc - 10.409);
+    return Math.pow(10, logP);
+  }
+
+  // Solve equilibrium N2 conversion X_eq given inlet mole fractions (yN2, yH2, yNH3, yAr) at T, P
+  function solveEquilibriumConversion(T, P_bar, yIn, useRealGas) {
+    if (yIn.N2 <= 1e-9 || yIn.H2 <= 1e-9) return 0;
+    const Ka = gillespieBeattieKa(T);
+    const fug = getFugacities(T, P_bar, useRealGas);
+    const Patm = P_bar * ATM_PER_BAR;
+
+    const maxExtent = Math.min(yIn.N2, yIn.H2 / 3) * 0.9999;
+    const minExtent = -yIn.NH3 / 2 * 0.9999;
+
+    function residual(xi) {
+      const nTot = 1 - 2 * xi;
+      const yN2  = Math.max(1e-12, (yIn.N2 - xi) / nTot);
+      const yH2  = Math.max(1e-12, (yIn.H2 - 3 * xi) / nTot);
+      const yNH3 = Math.max(1e-12, (yIn.NH3 + 2 * xi) / nTot);
+      const aN2  = fug.N2.phi * yN2 * Patm;
+      const aH2  = fug.H2.phi * yH2 * Patm;
+      const aNH3 = fug.NH3.phi * yNH3 * Patm;
+      const Q = aNH3 / (Math.sqrt(aN2) * Math.pow(aH2, 1.5));
+      return Q - Ka;
+    }
+
+    let lo = minExtent, hi = maxExtent;
+    for (let i = 0; i < 42; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (residual(mid) > 0) hi = mid; else lo = mid;
+    }
+    const xiEq = 0.5 * (lo + hi);
+    return Math.max(0, Math.min(1, xiEq / yIn.N2));
+  }
+
+  // =========================================================================
+  // 2. CATALYST KINETICS & PFR SOLVER
+  // =========================================================================
+  const CATALYSTS = {
+    fe_std: {
+      name: "Promoted Fe (K₂O/Al₂O₃)",
+      k0: 8.849e14,
+      Ea: 170560, // J/mol (Dyson & Simon 1968)
+      alpha: 0.5,
+      fBase: 4.75, // Morud & Skogestad (1998)
+      sinterT: 545, // C
+      h2Inhib: 0,
+      bulkRho: 2200
+    },
+    fe_wustite: {
+      name: "Wustite Fe₁₋ₓO",
+      k0: 4.20e14,
+      Ea: 158000,
+      alpha: 0.52,
+      fBase: 6.2,
+      sinterT: 535,
+      h2Inhib: 0,
+      bulkRho: 2350
+    },
+    ru_kaap: {
+      name: "Ru/C + Cs (KAAP)",
+      k0: 1.95e11,
+      Ea: 114000,
+      alpha: 0.55,
+      fBase: 4.2,
+      sinterT: 500,
+      h2Inhib: 0.012, // H2 competitive adsorption inhibition
+      bulkRho: 950
+    }
+  };
+
+  function reactionRateNH3(T, P_bar, y, catKey, catHealth, dp_mm, useRealGas, useDiff) {
+    const cat = CATALYSTS[catKey];
+    const fug = getFugacities(T, P_bar, useRealGas);
+    const Patm = P_bar * ATM_PER_BAR;
+    const Ka = gillespieBeattieKa(T);
+
+    const aN2  = fug.N2.phi  * Math.max(1e-7, y.N2)  * Patm;
+    const aH2  = fug.H2.phi  * Math.max(1e-7, y.H2)  * Patm;
+    // Small numerical floor for clean inlet (avoids infinite rate at yNH3 = 0)
+    const aNH3 = fug.NH3.phi * Math.max(0.0025, y.NH3) * Patm;
+
+    const k = cat.k0 * Math.exp(-cat.Ea / (R_GAS * T));
+    const termRatio = (aH2 * aH2 * aH2) / (aNH3 * aNH3);
+    const forward = Ka * Ka * aN2 * Math.pow(termRatio, cat.alpha);
+    const reverse = Math.pow(1 / termRatio, 1 - cat.alpha);
+    const inhib = 1 + cat.h2Inhib * Math.pow(aH2, 0.5);
+
+    // kmol NH3 / (m3_cat * h)
+    const rIntrinsic = (2 * cat.fBase * catHealth * k * (forward - reverse)) / inhib;
+
+    // Intraparticle effectiveness factor eta (Dyson-Simon / Thiele approximation)
+    let eta = 1.0;
+    if (useDiff) {
+      // Thiele-like modulus increases with T and pellet diameter dp
+      const phiT = (dp_mm / 3.0) * 0.65 * Math.exp(0.0055 * (T - 673.15));
+      eta = Math.min(1.0, (1 / Math.max(0.15, phiT)) * (1 / Math.tanh(Math.max(0.15, phiT)) - 1 / Math.max(0.15, phiT)) * 3.0);
+      eta = Math.max(0.18, Math.min(0.98, eta));
+    }
+
+    return {
+      r: rIntrinsic * eta,
+      rIntrinsic,
+      eta,
+      Ka,
+      k,
+      fug
+    };
+  }
+
+  // Solve axial PFR profile across 3 beds (or 1 continuous bed)
+  function solveReactorPFR(inletFlow, Tin_C, P_bar, state) {
+    const Vtot = state.Vcat;
+    const Nsteps = 60;
+    const dV = Vtot / Nsteps;
+    const dp_m = state.dp / 1000;
+    const bedVoid = 0.45;
+    const bedArea = 1.1; // m2 cross-section
+    const bedLen = Vtot / bedArea;
+    const dz = bedLen / Nsteps;
+
+    let F = { ...inletFlow }; // kmol/h
+    let T = Tin_C + 273.15;
+    let P = P_bar;
+    let dP_total = 0;
+
+    const F_N2_in = Math.max(1e-6, F.N2);
+    const profile = [];
+
+    // Quench bed boundaries at 33% and 66% of Vtot
+    const quenchIdx1 = Math.floor(Nsteps * 0.33);
+    const quenchIdx2 = Math.floor(Nsteps * 0.66);
+    const coolFrac = state.cool / 100;
+
+    let peakT_C = Tin_C;
+    let sumEta = 0;
+    let peakRate = 0;
+
+    function deriv(Fcur, Tcur, Pcur) {
+      const Ftot = Math.max(1e-6, Fcur.N2 + Fcur.H2 + Fcur.NH3 + Fcur.Ar);
+      const y = {
+        N2:  Fcur.N2  / Ftot,
+        H2:  Fcur.H2  / Ftot,
+        NH3: Fcur.NH3 / Ftot,
+        Ar:  Fcur.Ar  / Ftot
+      };
+      const kin = reactionRateNH3(Tcur, Pcur, y, state.cat, state.catHealth, state.dp, state.realGas, state.diff);
+      const rNH3 = kin.r; // kmol NH3 / (m3 * h)
+
+      // Clamp reaction if reactants nearly exhausted
+      const dFN2  = -0.5 * rNH3;
+      const dFH2  = -1.5 * rNH3;
+      const dFNH3 = +1.0 * rNH3;
+
+      // Molar heat capacity flow sum (J / (h * K))
+      const CpFlow =
+        Fcur.N2  * 1000 * cpSpecies("N2",  Tcur) +
+        Fcur.H2  * 1000 * cpSpecies("H2",  Tcur) +
+        Fcur.NH3 * 1000 * cpSpecies("NH3", Tcur) +
+        Fcur.Ar  * 1000 * cpSpecies("Ar",  Tcur);
+
+      // Heat released: (-dH_rxn in J/mol N2) * (0.5 * rNH3 * 1000 mol/h)
+      const qRxn = (-deltaHrxn(Tcur)) * 0.5 * rNH3 * 1000; // J/(m3*h)
+
+      // Wall/tube cooling for "cooled" mode
+      let qCool = 0;
+      if (state.mode === "cooled") {
+        const Ua = 8.5e5 * coolFrac; // J/(m3*h*K)
+        const Tcool = 620; // K boiling feedwater / steam raising
+        qCool = Ua * (Tcur - Tcool);
+      }
+
+      const dTdV = (qRxn - qCool) / Math.max(1e5, CpFlow);
+      return { dFN2, dFH2, dFNH3, dTdV, kin, y };
+    }
+
+    for (let i = 0; i <= Nsteps; i++) {
+      const Ftot = Math.max(1e-6, F.N2 + F.H2 + F.NH3 + F.Ar);
+      const y = { N2: F.N2 / Ftot, H2: F.H2 / Ftot, NH3: F.NH3 / Ftot, Ar: F.Ar / Ftot };
+      const kin = reactionRateNH3(T, P, y, state.cat, state.catHealth, state.dp, state.realGas, state.diff);
+      const X_N2 = Math.max(0, (F_N2_in - F.N2) / F_N2_in);
+      const T_C = T - 273.15;
+      if (T_C > peakT_C) peakT_C = T_C;
+      if (Math.abs(kin.r) > peakRate) peakRate = Math.abs(kin.r);
+      sumEta += kin.eta;
+
+      profile.push({
+        zFrac: i / Nsteps,
+        V: i * dV,
+        T_C,
+        X_N2,
+        yNH3: y.NH3,
+        rNH3: kin.r,
+        eta: kin.eta,
+        P_bar: P
+      });
+
+      if (i === Nsteps) break;
+
+      // Interstage quench cooling in 3-bed mode
+      if (state.mode === "quench" && (i === quenchIdx1 || i === quenchIdx2)) {
+        const Ttarget = (Tin_C + 273.15) + 15;
+        const drop = (T - Ttarget) * (0.35 + 0.55 * coolFrac);
+        if (drop > 0) T -= drop;
+      }
+
+      // RK2 integration step
+      const k1 = deriv(F, T, P);
+      const Fmid = {
+        N2:  Math.max(1e-5, F.N2  + 0.5 * dV * k1.dFN2),
+        H2:  Math.max(1e-5, F.H2  + 0.5 * dV * k1.dFH2),
+        NH3: Math.max(0,    F.NH3 + 0.5 * dV * k1.dFNH3),
+        Ar:  F.Ar
+      };
+      const Tmid = Math.max(300, Math.min(1150, T + 0.5 * dV * k1.dTdV));
+      const k2 = deriv(Fmid, Tmid, P);
+
+      F.N2  = Math.max(1e-5, F.N2  + dV * k2.dFN2);
+      F.H2  = Math.max(1e-5, F.H2  + dV * k2.dFH2);
+      F.NH3 = Math.max(0,    F.NH3 + dV * k2.dFNH3);
+      T     = Math.max(300, Math.min(1150, T + dV * k2.dTdV));
+
+      // Ergun pressure drop per dz
+      const avgMw = (y.N2 * 28.014 + y.H2 * 2.016 + y.NH3 * 17.031 + y.Ar * 39.948) / 1000; // kg/mol
+      const rho = (P * 1e5 * avgMw) / (R_GAS * T); // kg/m3
+      const mDot = (Ftot * 1000 / 3600) * avgMw; // kg/s
+      const uSuperficial = mDot / (rho * bedArea); // m/s
+      const mu = 2.8e-5; // Pa*s gas viscosity ~700K
+      const ergunViscous = (150 * Math.pow(1 - bedVoid, 2) / Math.pow(bedVoid, 3)) * (mu * uSuperficial / (dp_m * dp_m));
+      const ergunInertial = (1.75 * (1 - bedVoid) / Math.pow(bedVoid, 3)) * (rho * uSuperficial * uSuperficial / dp_m);
+      const dP_step_bar = ((ergunViscous + ergunInertial) * dz) / 1e5;
+      dP_total += dP_step_bar;
+      P = Math.max(10, P - dP_step_bar);
+    }
+
+    const FtotOut = F.N2 + F.H2 + F.NH3 + F.Ar;
+    const X_pass = Math.max(0, (F_N2_in - F.N2) / F_N2_in);
+    return {
+      Fout: F,
+      Tout_C: T - 273.15,
+      Pout_bar: P,
+      dP_bar: dP_total,
+      peakT_C,
+      X_pass,
+      avgEta: sumEta / (Nsteps + 1),
+      peakRate,
+      profile,
+      yOut: { N2: F.N2 / FtotOut, H2: F.H2 / FtotOut, NH3: F.NH3 / FtotOut, Ar: F.Ar / FtotOut }
+    };
+  }
+
+  // =========================================================================
+  // 3. PLANT STATE & DYNAMIC SYNTHESIS LOOP
+  // =========================================================================
+  const state = {
+    // Controls
+    P: 200,
+    Tin: 400,
+    Fmakeup: 500,
+    ratio: 3.0,
+    inertPct: 0.8,
+    cat: "fe_std",
+    mode: "quench",
+    Vcat: 6.0,
+    dp: 3.0,
+    cool: 55,
+    Tcond: -10,
+    purgePct: 2.0,
+    realGas: true,
+    diff: true,
+
+    // Dynamic simulation state
+    running: true,
+    speed: 1,
+    simMin: 0,
+    catHealth: 1.0,
+    selectedUnit: "reactor",
+    activeTab: "xt",
+    mission: "sandbox",
+
+    // Recycle loop stream (kmol/h) initialized cleanly
+    recycle: { N2: 340, H2: 1020, NH3: 32, Ar: 45 },
+    lastResult: null,
+    history: []
+  };
+
+  function getFreshMakeup() {
+    const inertFrac = state.inertPct / 100;
+    const reactFlow = state.Fmakeup * (1 - inertFrac);
+    const N2 = reactFlow / (1 + state.ratio);
+    const H2 = reactFlow - N2;
+    const Ar = state.Fmakeup * inertFrac;
+    return { N2, H2, NH3: 0, Ar };
+  }
+
+  function stepPlant(dtMin) {
+    const fresh = getFreshMakeup();
+
+    // Mix fresh + recycle -> reactor inlet
+    const mix = {
+      N2:  fresh.N2  + state.recycle.N2,
+      H2:  fresh.H2  + state.recycle.H2,
+      NH3: fresh.NH3 + state.recycle.NH3,
+      Ar:  fresh.Ar  + state.recycle.Ar
+    };
+    const FmixTot = mix.N2 + mix.H2 + mix.NH3 + mix.Ar;
+    const yMix = {
+      N2:  mix.N2  / FmixTot,
+      H2:  mix.H2  / FmixTot,
+      NH3: mix.NH3 / FmixTot,
+      Ar:  mix.Ar  / FmixTot
+    };
+
+    // Solve PFR at current inlet
+    const pfr = solveReactorPFR(mix, state.Tin, state.P, state);
+
+    // Catalyst sintering physics when peak bed temp > sinterT
+    const cat = CATALYSTS[state.cat];
+    if (pfr.peakT_C > cat.sinterT) {
+      const excess = pfr.peakT_C - cat.sinterT;
+      state.catHealth = Math.max(0.15, state.catHealth - dtMin * 0.0005 * excess);
+    }
+
+    // Condenser VLE Flash Separation (Antoine Psat)
+    const Tcond_K = state.Tcond + 273.15;
+    const Psat = nh3VaporPressureBar(Tcond_K);
+    const Pcond = Math.max(12, pfr.Pout_bar - 1.2);
+    const yNH3_vap_eq = Math.min(0.95, Psat / Pcond);
+
+    const F_nonCond = pfr.Fout.N2 + pfr.Fout.H2 + pfr.Fout.Ar;
+    // Vapor NH3 remaining in gas phase: y = F_NH3_vap / (F_nonCond + F_NH3_vap) => F_NH3_vap = F_nonCond * y / (1 - y)
+    const F_NH3_vap_eq = F_nonCond * (yNH3_vap_eq / Math.max(0.01, 1 - yNH3_vap_eq));
+    const F_NH3_liq = Math.max(0, pfr.Fout.NH3 - F_NH3_vap_eq);
+    const F_NH3_vap = pfr.Fout.NH3 - F_NH3_liq;
+
+    // Vapor leaving flash drum
+    const vap = {
+      N2:  pfr.Fout.N2,
+      H2:  pfr.Fout.H2,
+      NH3: F_NH3_vap,
+      Ar:  pfr.Fout.Ar
+    };
+
+    // Purge split
+    const purgeFrac = state.purgePct / 100;
+    const targetRecycle = {
+      N2:  vap.N2  * (1 - purgeFrac),
+      H2:  vap.H2  * (1 - purgeFrac),
+      NH3: vap.NH3 * (1 - purgeFrac),
+      Ar:  vap.Ar  * (1 - purgeFrac)
+    };
+    const purgeStream = {
+      N2:  vap.N2  * purgeFrac,
+      H2:  vap.H2  * purgeFrac,
+      NH3: vap.NH3 * purgeFrac,
+      Ar:  vap.Ar  * purgeFrac
+    };
+
+    // Dynamic holdup relaxation (loop residence time tau ~ 1.8 min)
+    const tau = 1.8;
+    const alpha = 1 - Math.exp(-dtMin / tau);
+    state.recycle.N2  += alpha * (targetRecycle.N2  - state.recycle.N2);
+    state.recycle.H2  += alpha * (targetRecycle.H2  - state.recycle.H2);
+    state.recycle.NH3 += alpha * (targetRecycle.NH3 - state.recycle.NH3);
+    state.recycle.Ar  += alpha * (targetRecycle.Ar  - state.recycle.Ar);
+
+    // Energy balances:
+    // 1. Fresh feed compressor from 25 bar -> P_bar + recycle blower for dP_bar
+    const gamma = 1.38;
+    const etaComp = 0.78;
+    const TinComp = 305; // K
+    const PinFresh = 25; // bar (reformer/electrolyzer delivery)
+    const W_fresh_kW = (state.Fmakeup * 1000 / 3600) * (gamma / (gamma - 1)) * R_GAS * TinComp * (1 / etaComp) *
+      (Math.pow(state.P / PinFresh, (gamma - 1) / gamma) - 1) / 1000;
+    const FrecTot = state.recycle.N2 + state.recycle.H2 + state.recycle.NH3 + state.recycle.Ar;
+    const dP_loop = pfr.dP_bar + 2.5;
+    const W_rec_kW = (FrecTot * 1000 / 3600) * (gamma / (gamma - 1)) * R_GAS * 310 * (1 / etaComp) *
+      (Math.pow((state.P) / Math.max(10, state.P - dP_loop), (gamma - 1) / gamma) - 1) / 1000;
+
+    // 2. Refrigeration power (COP decreases as Tcond drops)
+    const COP = Math.max(1.1, 0.55 * Tcond_K / Math.max(15, 305 - Tcond_K));
+    const qCond_kW = (F_NH3_liq * 1000 / 3600) * 23350 / 1000 + (F_nonCond * 1000 / 3600) * 29 * Math.max(0, 35 - state.Tcond) / 1000;
+    const W_refrig_kW = qCond_kW / COP;
+
+    // 3. Feed-Effluent Heat Exchanger + Steam Credit
+    const steamCredit_kW = Math.max(0, (pfr.Tout_C - state.Tin) * FmixTot * 0.0085) * 0.35;
+
+    // Production metrics
+    const prod_tpd = F_NH3_liq * 17.031 * 24 / 1000; // metric tons / day
+    const prod_tph = prod_tpd / 24;
+    // Specific energy GJ / ton NH3 (baseline feedstock H2 energy ~ 22 GJ/t + net shaft work)
+    const netElec_MW = Math.max(0.1, (W_fresh_kW + W_rec_kW + W_refrig_kW - steamCredit_kW) / 1000);
+    const shaftGJ_per_t = prod_tph > 0.05 ? (netElec_MW * 3.6) / prod_tph : 99.9;
+    const totalSpecEnergy = 23.5 + shaftGJ_per_t;
+
+    const eqLimit = solveEquilibriumConversion(state.Tin + 273.15, state.P, yMix, state.realGas);
+    const loopConvN2 = fresh.N2 > 0 ? Math.min(1, (F_NH3_liq * 0.5) / fresh.N2) : 0;
+
+    state.simMin += dtMin;
+    state.lastResult = {
+      fresh, mix, yMix, pfr, vap, purgeStream,
+      F_NH3_liq, prod_tpd, loopConvN2, eqLimit,
+      Psat, Pcond, W_fresh_kW, W_rec_kW, W_refrig_kW, steamCredit_kW,
+      totalSpecEnergy,
+      inertLoopPct: (yMix.Ar * 100)
+    };
+
+    state.history.push({
+      t: state.simMin,
+      prod: prod_tpd,
+      peakT: pfr.peakT_C,
+      inert: yMix.Ar * 100,
+      energy: Math.min(60, totalSpecEnergy)
+    });
+    if (state.history.length > 180) state.history.shift();
+  }
+
+  function convergeSteadyState() {
+    for (let i = 0; i < 40; i++) stepPlant(0.8);
+  }
+
+  // =========================================================================
+  // 4. MISSIONS & CHALLENGES
+  // =========================================================================
+  const MISSIONS = {
+    sandbox: {
+      title: "Sandbox Mode",
+      desc: "Explore full real-gas thermodynamics, Temkin–Pyzhev kinetics, recycle dynamics, and reactor thermal stability freely.",
+      objectives: []
+    },
+    m1: {
+      title: "Mission 1: Equilibrium vs. Kinetics",
+      desc: "High temperature speeds kinetics but lowers equilibrium conversion. Tune Pressure, Inlet Temp, and Cooling to hit high single-pass conversion safely.",
+      objectives: [
+        { label: "Single-pass N₂ conversion ≥ 22%", check: r => r.pfr.X_pass >= 0.22, fmt: r => (r.pfr.X_pass * 100).toFixed(1) + "%" },
+        { label: "Peak catalyst temp ≤ 525 °C", check: r => r.pfr.peakT_C <= 525, fmt: r => r.pfr.peakT_C.toFixed(0) + " °C" },
+        { label: "NH₃ output ≥ 135 t/day", check: r => r.prod_tpd >= 135, fmt: r => r.prod_tpd.toFixed(1) + " t/d" }
+      ]
+    },
+    m2: {
+      title: "Mission 2: Green Energy Optimizer",
+      desc: "Minimize compressor and refrigeration power while delivering industrial output. Keep specific energy ≤ 28.0 GJ/t NH₃.",
+      objectives: [
+        { label: "Specific energy ≤ 28.0 GJ/t NH₃", check: r => r.totalSpecEnergy <= 28.0, fmt: r => r.totalSpecEnergy.toFixed(2) + " GJ/t" },
+        { label: "NH₃ output ≥ 125 t/day", check: r => r.prod_tpd >= 125, fmt: r => r.prod_tpd.toFixed(1) + " t/d" },
+        { label: "Catalyst health ≥ 95%", check: () => state.catHealth >= 0.95, fmt: () => (state.catHealth * 100).toFixed(0) + "%" }
+      ]
+    },
+    m3: {
+      title: "Mission 3: Inert Accumulation Crisis",
+      desc: "Feed contains 2.2% Argon! Balance the Purge Valve & Condenser Temp so loop inerts stay low while maximizing overall N₂ utilization.",
+      objectives: [
+        { label: "Makeup inert ≥ 2.0%", check: () => state.inertPct >= 2.0, fmt: () => state.inertPct.toFixed(1) + "%" },
+        { label: "Loop Argon ≤ 14.0%", check: r => r.inertLoopPct <= 14.0, fmt: r => r.inertLoopPct.toFixed(1) + "%" },
+        { label: "Overall loop N₂ conversion ≥ 92%", check: r => r.loopConvN2 >= 0.92, fmt: r => (r.loopConvN2 * 100).toFixed(1) + "%" }
+      ]
+    },
+    m4: {
+      title: "Mission 4: Low-Pressure KAAP (Ru/C)",
+      desc: "Electrolytic green H₂ restricts pressure to ≤ 110 bar. Switch to the Ru/C catalyst and optimize to produce ≥ 110 t/day.",
+      objectives: [
+        { label: "Pressure ≤ 110 bar", check: () => state.P <= 110, fmt: () => state.P + " bar" },
+        { label: "Catalyst = Ru/C (KAAP)", check: () => state.cat === "ru_kaap", fmt: () => CATALYSTS[state.cat].name.split(" ")[0] },
+        { label: "NH₃ output ≥ 110 t/day", check: r => r.prod_tpd >= 110, fmt: r => r.prod_tpd.toFixed(1) + " t/d" }
+      ]
+    }
+  };
+
+  // =========================================================================
+  // 5. ANIMATED PROCESS FLOW DIAGRAM (CANVAS)
+  // =========================================================================
+  const flowCanvas = document.getElementById("flowCanvas");
+  const flowCtx = flowCanvas.getContext("2d");
+
+  const UNITS = [
+    { id: "feed",       x: 0.09, y: 0.34, w: 78, h: 46, label: "Makeup Feed" },
+    { id: "compressor", x: 0.25, y: 0.34, w: 76, h: 52, label: "Syn Compressor" },
+    { id: "hx",         x: 0.42, y: 0.34, w: 74, h: 50, label: "FEHE Preheater" },
+    { id: "reactor",    x: 0.61, y: 0.34, w: 96, h: 72, label: "Catalytic PFR" },
+    { id: "condenser",  x: 0.82, y: 0.34, w: 84, h: 66, label: "Flash Condenser" },
+    { id: "purge",      x: 0.56, y: 0.77, w: 84, h: 40, label: "Purge & Recycle" }
+  ];
+
+  // Gas particle stream pool
+  const particles = Array.from({ length: 95 }, (_, i) => ({
+    seg: i % 5,
+    t: Math.random(),
+    sp: ["N2", "H2", "H2", "H2", "NH3", "Ar"][i % 6],
+    offset: (Math.random() - 0.5) * 6
+  }));
+
+  let rotorAngle = 0;
+
+  function drawFlowsheet(dtSec) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = flowCanvas.getBoundingClientRect();
+    if (flowCanvas.width !== Math.round(rect.width * dpr) || flowCanvas.height !== Math.round(rect.height * dpr)) {
+      flowCanvas.width = Math.round(rect.width * dpr);
+      flowCanvas.height = Math.round(rect.height * dpr);
+    }
+    const W = rect.width, H = rect.height;
+    flowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    flowCtx.clearRect(0, 0, W, H);
+
+    const res = state.lastResult;
+    if (!res) return;
+
+    // Subtle engineering grid
+    flowCtx.strokeStyle = "rgba(56,189,248,0.045)";
+    flowCtx.lineWidth = 1;
+    for (let x = 0; x < W; x += 28) {
+      flowCtx.beginPath(); flowCtx.moveTo(x, 0); flowCtx.lineTo(x, H); flowCtx.stroke();
+    }
+    for (let y = 0; y < H; y += 28) {
+      flowCtx.beginPath(); flowCtx.moveTo(0, y); flowCtx.lineTo(W, y); flowCtx.stroke();
+    }
+
+    const pos = {};
+    UNITS.forEach(u => { pos[u.id] = { cx: u.x * W, cy: u.y * H, ...u }; });
+
+    // Pipe paths
+    function drawPipe(pts, color = "#334155", width = 6) {
+      flowCtx.beginPath();
+      flowCtx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) flowCtx.lineTo(pts[i][0], pts[i][1]);
+      flowCtx.strokeStyle = "#1e293b";
+      flowCtx.lineWidth = width + 3;
+      flowCtx.lineJoin = "round";
+      flowCtx.stroke();
+      flowCtx.strokeStyle = color;
+      flowCtx.lineWidth = width;
+      flowCtx.stroke();
+    }
+
+    const segs = [
+      // 0: Feed -> Compressor
+      [[pos.feed.cx + 38, pos.feed.cy], [pos.compressor.cx - 38, pos.compressor.cy]],
+      // 1: Compressor -> HX -> Reactor
+      [[pos.compressor.cx + 38, pos.compressor.cy], [pos.hx.cx - 37, pos.hx.cy], [pos.hx.cx + 37, pos.hx.cy], [pos.reactor.cx - 48, pos.reactor.cy]],
+      // 2: Reactor -> Condenser
+      [[pos.reactor.cx + 48, pos.reactor.cy], [pos.condenser.cx - 42, pos.condenser.cy]],
+      // 3: Condenser -> Recycle -> HX
+      [[pos.condenser.cx, pos.condenser.cy + 33], [pos.condenser.cx, pos.purge.cy], [pos.purge.cx + 42, pos.purge.cy], [pos.purge.cx - 42, pos.purge.cy], [pos.hx.cx, pos.purge.cy], [pos.hx.cx, pos.hx.cy + 25]],
+      // 4: Condenser bottom product -> NH3 tank
+      [[pos.condenser.cx + 42, pos.condenser.cy + 14], [W * 0.94, pos.condenser.cy + 14], [W * 0.94, H * 0.78]]
+    ];
+
+    drawPipe(segs[0], "#2b4263", 5);
+    drawPipe(segs[1], "#2e4b6f", 6);
+    drawPipe(segs[2], res.pfr.Tout_C > 480 ? "#7c2d12" : "#33546d", 6);
+    drawPipe(segs[3], "#26415c", 5);
+    drawPipe(segs[4], "#065f46", 5);
+
+    // Purge vent line
+    drawPipe([[pos.purge.cx, pos.purge.cy + 20], [pos.purge.cx, H * 0.94]], "#78350f", 4);
+
+    // Animate gas molecules along segments
+    const speedFactor = state.running ? (0.28 + Math.min(1.1, state.Fmakeup / 900)) * (state.speed === 1 ? 1 : 1.7) : 0;
+    if (state.running) rotorAngle += dtSec * (2.5 + state.P / 60);
+
+    function samplePolyline(pts, t) {
+      let total = 0;
+      const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(l);
+        total += l;
+      }
+      let target = t * total;
+      for (let i = 0; i < lens.length; i++) {
+        if (target <= lens[i] || i === lens.length - 1) {
+          const u = lens[i] > 0 ? target / lens[i] : 0;
+          return [
+            pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u,
+            pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u
+          ];
+        }
+        target -= lens[i];
+      }
+      return pts[0];
+    }
+
+    const spColor = { N2: "#38bdf8", H2: "#e2e8f0", NH3: "#10b981", Ar: "#f59e0b" };
+    particles.forEach(p => {
+      p.t = (p.t + dtSec * speedFactor * (p.seg === 4 ? 0.65 : 0.42)) % 1;
+      let sp = p.sp;
+      if (p.seg === 0 && sp === "NH3") sp = "H2";
+      if (p.seg === 4) sp = "NH3";
+      const [px, py] = samplePolyline(segs[p.seg], p.t);
+      flowCtx.beginPath();
+      flowCtx.arc(px, py + (p.seg === 4 ? 0 : p.offset * 0.35), p.seg === 4 ? 3.2 : 2.6, 0, Math.PI * 2);
+      flowCtx.fillStyle = spColor[sp];
+      flowCtx.fill();
+    });
+
+    // Helper for drawing unit boxes
+    function drawUnitBox(u, drawInner) {
+      const x = u.cx - u.w / 2, y = u.cy - u.h / 2;
+      const selected = state.selectedUnit === u.id;
+      flowCtx.save();
+      flowCtx.fillStyle = selected ? "#1c2b45" : "#111b2e";
+      flowCtx.strokeStyle = selected ? "#38bdf8" : "#334155";
+      flowCtx.lineWidth = selected ? 2.2 : 1.3;
+      if (selected) {
+        flowCtx.shadowColor = "rgba(56,189,248,0.35)";
+        flowCtx.shadowBlur = 12;
+      }
+      flowCtx.beginPath();
+      flowCtx.roundRect(x, y, u.w, u.h, 8);
+      flowCtx.fill();
+      flowCtx.stroke();
+      flowCtx.restore();
+
+      if (drawInner) drawInner(u, x, y);
+
+      flowCtx.fillStyle = selected ? "#38bdf8" : "#cbd5e1";
+      flowCtx.font = "600 11px Inter, sans-serif";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(u.label, u.cx, y - 7);
+    }
+
+    // Draw each unit with dynamic engineering visuals
+    drawUnitBox(pos.feed, (u) => {
+      flowCtx.fillStyle = "#94a3b8";
+      flowCtx.font = "700 11px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(state.Fmakeup + " kmol/h", u.cx, u.cy + 4);
+    });
+
+    drawUnitBox(pos.compressor, (u) => {
+      // Spinning impeller
+      flowCtx.save();
+      flowCtx.translate(u.cx, u.cy - 2);
+      flowCtx.rotate(rotorAngle);
+      flowCtx.strokeStyle = "#38bdf8";
+      flowCtx.lineWidth = 2;
+      for (let b = 0; b < 4; b++) {
+        flowCtx.rotate(Math.PI / 2);
+        flowCtx.beginPath(); flowCtx.moveTo(-11, 0); flowCtx.lineTo(11, 0); flowCtx.stroke();
+      }
+      flowCtx.restore();
+      flowCtx.fillStyle = "#e2e8f0";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(state.P + " bar", u.cx, u.cy + 20);
+    });
+
+    drawUnitBox(pos.hx, (u) => {
+      flowCtx.strokeStyle = "#f59e0b";
+      flowCtx.lineWidth = 1.8;
+      flowCtx.beginPath();
+      flowCtx.moveTo(u.cx - 22, u.cy + 8);
+      flowCtx.lineTo(u.cx - 8, u.cy - 8);
+      flowCtx.lineTo(u.cx + 8, u.cy + 8);
+      flowCtx.lineTo(u.cx + 22, u.cy - 8);
+      flowCtx.stroke();
+      flowCtx.fillStyle = "#fde68a";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(state.Tin + " °C", u.cx, u.cy + 20);
+    });
+
+    drawUnitBox(pos.reactor, (u, x, y) => {
+      // Temperature glow gradient inside PFR catalyst beds
+      const tNorm = Math.max(0, Math.min(1, (res.pfr.peakT_C - 300) / 280));
+      const grad = flowCtx.createLinearGradient(x + 8, y, x + u.w - 8, y);
+      grad.addColorStop(0, "rgba(56,189,248,0.28)");
+      grad.addColorStop(0.55, `rgba(${Math.round(180 + 75 * tNorm)}, ${Math.round(130 - 70 * tNorm)}, 40, 0.55)`);
+      grad.addColorStop(1, res.pfr.peakT_C > CATALYSTS[state.cat].sinterT ? "rgba(244,63,94,0.65)" : "rgba(16,185,129,0.4)");
+      flowCtx.fillStyle = grad;
+      flowCtx.fillRect(x + 8, y + 10, u.w - 16, u.h - 24);
+
+      // Bed dividers if 3-bed quench
+      if (state.mode === "quench") {
+        flowCtx.strokeStyle = "rgba(255,255,255,0.25)";
+        flowCtx.lineWidth = 1.5;
+        flowCtx.beginPath();
+        flowCtx.moveTo(x + u.w * 0.36, y + 10); flowCtx.lineTo(x + u.w * 0.36, y + u.h - 14);
+        flowCtx.moveTo(x + u.w * 0.68, y + 10); flowCtx.lineTo(x + u.w * 0.68, y + u.h - 14);
+        flowCtx.stroke();
+      }
+      flowCtx.fillStyle = "#fff";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(`Peak ${res.pfr.peakT_C.toFixed(0)}°C | X ${(res.pfr.X_pass * 100).toFixed(1)}%`, u.cx, y + u.h - 4);
+    });
+
+    drawUnitBox(pos.condenser, (u, x, y) => {
+      const liqLevel = Math.min(1, res.prod_tpd / 220);
+      const liqH = (u.h - 18) * 0.55 * liqLevel;
+      flowCtx.fillStyle = "rgba(16,185,129,0.48)";
+      flowCtx.fillRect(x + 6, y + u.h - 6 - liqH, u.w - 12, liqH);
+      flowCtx.fillStyle = "#a7f3d0";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(`${state.Tcond}°C | ${res.prod_tpd.toFixed(0)} t/d`, u.cx, u.cy + 4);
+    });
+
+    drawUnitBox(pos.purge, (u) => {
+      flowCtx.fillStyle = "#fde68a";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(`Bleed ${state.purgePct.toFixed(1)}%`, u.cx, u.cy + 4);
+    });
+
+    // Liquid NH3 Storage Tank (bottom right)
+    const tx = W * 0.94 - 22, ty = H * 0.78;
+    flowCtx.fillStyle = "#0f2922";
+    flowCtx.strokeStyle = "#10b981";
+    flowCtx.lineWidth = 1.5;
+    flowCtx.beginPath();
+    flowCtx.roundRect(tx, ty, 44, 42, 6);
+    flowCtx.fill();
+    flowCtx.stroke();
+    flowCtx.fillStyle = "#10b981";
+    flowCtx.font = "700 10px JetBrains Mono, monospace";
+    flowCtx.textAlign = "center";
+    flowCtx.fillText("NH₃(l)", tx + 22, ty + 18);
+    flowCtx.fillStyle = "#ecfdf5";
+    flowCtx.fillText(res.prod_tpd.toFixed(0) + " t/d", tx + 22, ty + 32);
+
+    // Purge label
+    flowCtx.fillStyle = "#f59e0b";
+    flowCtx.font = "600 10px JetBrains Mono, monospace";
+    flowCtx.textAlign = "left";
+    flowCtx.fillText(`Purge Ar: ${res.purgeStream.Ar.toFixed(1)} kmol/h`, pos.purge.cx + 10, H * 0.94);
+  }
+
+  flowCanvas.addEventListener("click", (e) => {
+    const rect = flowCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    for (const u of UNITS) {
+      const cx = u.x * rect.width, cy = u.y * rect.height;
+      if (Math.abs(mx - cx) <= u.w / 2 + 8 && Math.abs(my - cy) <= u.h / 2 + 8) {
+        state.selectedUnit = u.id;
+        updateInspector();
+        break;
+      }
+    }
+  });
+
+  // =========================================================================
+  // 6. REAL-TIME ENGINEERING PLOTS (CANVAS)
+  // =========================================================================
+  const plotCanvas = document.getElementById("plotCanvas");
+  const plotCtx = plotCanvas.getContext("2d");
+
+  function drawPlots() {
+    if (state.activeTab === "physics") return;
+    const res = state.lastResult;
+    if (!res) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const rect = plotCanvas.getBoundingClientRect();
+    if (plotCanvas.width !== Math.round(rect.width * dpr) || plotCanvas.height !== Math.round(rect.height * dpr)) {
+      plotCanvas.width = Math.round(rect.width * dpr);
+      plotCanvas.height = Math.round(rect.height * dpr);
+    }
+    const W = rect.width, H = rect.height;
+    plotCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    plotCtx.clearRect(0, 0, W, H);
+
+    const pad = { l: 54, r: 22, t: 18, b: 36 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+
+    function drawAxes(xLabel, yLabel, xMin, xMax, yMin, yMax, ticks = 5) {
+      plotCtx.strokeStyle = "#263449";
+      plotCtx.lineWidth = 1;
+      plotCtx.font = "11px JetBrains Mono, monospace";
+      plotCtx.fillStyle = "#64748b";
+
+      for (let i = 0; i <= ticks; i++) {
+        const gy = pad.t + (ph * i) / ticks;
+        plotCtx.beginPath(); plotCtx.moveTo(pad.l, gy); plotCtx.lineTo(pad.l + pw, gy); plotCtx.stroke();
+        const yVal = yMax - ((yMax - yMin) * i) / ticks;
+        plotCtx.textAlign = "right";
+        plotCtx.fillText(yVal.toFixed(yMax <= 1 ? 2 : 0), pad.l - 7, gy + 4);
+
+        const gx = pad.l + (pw * i) / ticks;
+        plotCtx.beginPath(); plotCtx.moveTo(gx, pad.t); plotCtx.lineTo(gx, pad.t + ph); plotCtx.stroke();
+        const xVal = xMin + ((xMax - xMin) * i) / ticks;
+        plotCtx.textAlign = "center";
+        plotCtx.fillText(xVal.toFixed(xMax <= 2 ? 1 : 0), gx, pad.t + ph + 16);
+      }
+
+      plotCtx.strokeStyle = "#475569";
+      plotCtx.strokeRect(pad.l, pad.t, pw, ph);
+
+      plotCtx.fillStyle = "#94a3b8";
+      plotCtx.font = "600 11px Inter, sans-serif";
+      plotCtx.textAlign = "center";
+      plotCtx.fillText(xLabel, pad.l + pw / 2, H - 4);
+
+      plotCtx.save();
+      plotCtx.translate(14, pad.t + ph / 2);
+      plotCtx.rotate(-Math.PI / 2);
+      plotCtx.fillText(yLabel, 0, 0);
+      plotCtx.restore();
+    }
+
+    if (state.activeTab === "xt") {
+      // Equilibrium X vs T curve + Operating Trajectory
+      const Tmin = 250, Tmax = 620, Xmin = 0, Xmax = 100;
+      drawAxes("Temperature (°C)", "N₂ Conversion X (%)", Tmin, Tmax, Xmin, Xmax, 5);
+
+      const toX = T => pad.l + ((T - Tmin) / (Tmax - Tmin)) * pw;
+      const toY = Xpct => pad.t + ph - ((Xpct - Xmin) / (Xmax - Xmin)) * ph;
+
+      // Sintering limit line
+      const Tsint = CATALYSTS[state.cat].sinterT;
+      plotCtx.save();
+      plotCtx.setLineDash([4, 4]);
+      plotCtx.strokeStyle = "rgba(244,63,94,0.6)";
+      plotCtx.beginPath();
+      plotCtx.moveTo(toX(Tsint), pad.t);
+      plotCtx.lineTo(toX(Tsint), pad.t + ph);
+      plotCtx.stroke();
+      plotCtx.fillStyle = "#f43f5e";
+      plotCtx.font = "600 10px Inter, sans-serif";
+      plotCtx.textAlign = "left";
+      plotCtx.fillText("Sintering Limit", toX(Tsint) + 4, pad.t + 14);
+      plotCtx.restore();
+
+      // Equilibrium curve (Real-gas / current mode)
+      plotCtx.beginPath();
+      for (let T = Tmin; T <= Tmax; T += 8) {
+        const Xeq = solveEquilibriumConversion(T + 273.15, state.P, res.yMix, state.realGas) * 100;
+        const px = toX(T), py = toY(Xeq);
+        if (T === Tmin) plotCtx.moveTo(px, py); else plotCtx.lineTo(px, py);
+      }
+      plotCtx.strokeStyle = "#10b981";
+      plotCtx.lineWidth = 2.4;
+      plotCtx.stroke();
+
+      // Ideal gas comparison curve (dashed) if Real-gas is enabled
+      if (state.realGas) {
+        plotCtx.save();
+        plotCtx.setLineDash([5, 4]);
+        plotCtx.beginPath();
+        for (let T = Tmin; T <= Tmax; T += 10) {
+          const XeqId = solveEquilibriumConversion(T + 273.15, state.P, res.yMix, false) * 100;
+          const px = toX(T), py = toY(XeqId);
+          if (T === Tmin) plotCtx.moveTo(px, py); else plotCtx.lineTo(px, py);
+        }
+        plotCtx.strokeStyle = "rgba(148,163,184,0.55)";
+        plotCtx.lineWidth = 1.5;
+        plotCtx.stroke();
+        plotCtx.restore();
+      }
+
+      // Operating reactor trajectory
+      plotCtx.beginPath();
+      res.pfr.profile.forEach((pt, idx) => {
+        const px = toX(Math.min(Tmax, Math.max(Tmin, pt.T_C)));
+        const py = toY(pt.X_N2 * 100);
+        if (idx === 0) plotCtx.moveTo(px, py); else plotCtx.lineTo(px, py);
+      });
+      plotCtx.strokeStyle = "#38bdf8";
+      plotCtx.lineWidth = 2.8;
+      plotCtx.stroke();
+
+      // Start & End markers
+      const p0 = res.pfr.profile[0];
+      const pEnd = res.pfr.profile[res.pfr.profile.length - 1];
+      [[p0, "#e2e8f0"], [pEnd, "#38bdf8"]].forEach(([pt, col]) => {
+        plotCtx.beginPath();
+        plotCtx.arc(toX(pt.T_C), toY(pt.X_N2 * 100), 4.5, 0, Math.PI * 2);
+        plotCtx.fillStyle = col;
+        plotCtx.fill();
+      });
+
+      // Legend
+      plotCtx.font = "600 11px Inter, sans-serif";
+      plotCtx.textAlign = "right";
+      plotCtx.fillStyle = "#10b981";
+      plotCtx.fillText("— Equilibrium (" + (state.realGas ? "PR-EOS Real Gas" : "Ideal Gas") + ")", W - 26, pad.t + 16);
+      plotCtx.fillStyle = "#38bdf8";
+      plotCtx.fillText("— Reactor Operating Path", W - 26, pad.t + 32);
+    }
+
+    else if (state.activeTab === "axial") {
+      // Axial Bed Profile: T(z) on left, X(z) on right
+      const Tmin = 250, Tmax = 620;
+      drawAxes("Normalized Catalyst Bed Position (z / L)", "Bed Temperature (°C)", 0, 1, Tmin, Tmax, 5);
+      const toX = z => pad.l + z * pw;
+      const toYT = T => pad.t + ph - ((T - Tmin) / (Tmax - Tmin)) * ph;
+      const toYX = Xpct => pad.t + ph - (Xpct / 50) * ph; // 0-50% scale
+
+      // T(z)
+      plotCtx.beginPath();
+      res.pfr.profile.forEach((pt, idx) => {
+        const px = toX(pt.zFrac), py = toYT(Math.min(Tmax, pt.T_C));
+        if (idx === 0) plotCtx.moveTo(px, py); else plotCtx.lineTo(px, py);
+      });
+      plotCtx.strokeStyle = "#f59e0b";
+      plotCtx.lineWidth = 2.6;
+      plotCtx.stroke();
+
+      // X(z)
+      plotCtx.beginPath();
+      res.pfr.profile.forEach((pt, idx) => {
+        const px = toX(pt.zFrac), py = toYX(Math.min(50, pt.X_N2 * 100));
+        if (idx === 0) plotCtx.moveTo(px, py); else plotCtx.lineTo(px, py);
+      });
+      plotCtx.strokeStyle = "#38bdf8";
+      plotCtx.lineWidth = 2.6;
+      plotCtx.stroke();
+
+      plotCtx.font = "600 11px Inter, sans-serif";
+      plotCtx.textAlign = "right";
+      plotCtx.fillStyle = "#f59e0b";
+      plotCtx.fillText("— Temperature T(z) [°C]", W - 26, pad.t + 16);
+      plotCtx.fillStyle = "#38bdf8";
+      plotCtx.fillText("— Conversion X_N₂(z) [0–50%]", W - 26, pad.t + 32);
+    }
+
+    else if (state.activeTab === "history") {
+      const hist = state.history;
+      if (hist.length < 2) return;
+      drawAxes("Recent History (samples)", "Production (t/d) & Peak T (°C)", 0, hist.length - 1, 0, 600, 5);
+      const toX = i => pad.l + (i / (hist.length - 1)) * pw;
+      const toY = v => pad.t + ph - (Math.min(600, Math.max(0, v)) / 600) * ph;
+
+      function plotSeries(key, color, mult = 1) {
+        plotCtx.beginPath();
+        hist.forEach((h, i) => {
+          const px = toX(i), py = toY(h[key] * mult);
+          if (i === 0) plotCtx.moveTo(px, py); else plotCtx.lineTo(px, py);
+        });
+        plotCtx.strokeStyle = color;
+        plotCtx.lineWidth = 2.2;
+        plotCtx.stroke();
+      }
+      plotSeries("prod", "#10b981", 1);
+      plotSeries("peakT", "#f59e0b", 1);
+      plotSeries("inert", "#a78bfa", 15);
+
+      plotCtx.font = "600 11px Inter, sans-serif";
+      plotCtx.textAlign = "right";
+      plotCtx.fillStyle = "#10b981"; plotCtx.fillText("— NH₃ Output (t/d)", W - 26, pad.t + 16);
+      plotCtx.fillStyle = "#f59e0b"; plotCtx.fillText("— Peak Bed Temp (°C)", W - 26, pad.t + 32);
+      plotCtx.fillStyle = "#a78bfa"; plotCtx.fillText("— Loop Inerts ×15 (%)", W - 26, pad.t + 48);
+    }
+  }
+
+  // =========================================================================
+  // 7. UI UPDATES, INSPECTOR, LIVE EQUATIONS & MISSIONS
+  // =========================================================================
+  function updateInspector() {
+    const res = state.lastResult;
+    if (!res) return;
+    const bar = document.getElementById("inspectorBar");
+
+    const unitMap = {
+      feed: { name: "Fresh Makeup Feed", T: 35, P: 25, F: res.fresh },
+      compressor: { name: "Synloop Compressor", T: 110, P: state.P, F: res.fresh },
+      hx: { name: "Feed-Effluent Preheater", T: state.Tin, P: state.P, F: res.mix },
+      reactor: { name: "Reactor Effluent", T: res.pfr.Tout_C, P: res.pfr.Pout_bar, F: res.pfr.Fout },
+      condenser: { name: "Vapor Recycle Exit", T: state.Tcond, P: res.Pcond, F: res.vap },
+      purge: { name: "Purge Bleed Vent", T: state.Tcond, P: res.Pcond, F: res.purgeStream }
+    };
+    const u = unitMap[state.selectedUnit] || unitMap.reactor;
+    const Ftot = Math.max(1e-6, u.F.N2 + u.F.H2 + u.F.NH3 + u.F.Ar);
+
+    const cells = [
+      ["Selected Stream", u.name],
+      ["T / P", `${u.T.toFixed(1)} °C / ${u.P.toFixed(1)} bar`],
+      ["Total Molar Flow", `${Ftot.toFixed(1)} kmol/h`],
+      ["N₂ / H₂ Mol%", `${(100 * u.F.N2 / Ftot).toFixed(1)}% / ${(100 * u.F.H2 / Ftot).toFixed(1)}%`],
+      ["NH₃ Mol%", `${(100 * u.F.NH3 / Ftot).toFixed(2)}%`],
+      ["Argon Inert Mol%", `${(100 * u.F.Ar / Ftot).toFixed(2)}%`]
+    ];
+    bar.innerHTML = cells.map(([k, v]) => `
+      <div class="insp-cell">
+        <div class="insp-label">${k}</div>
+        <div class="insp-val mono">${v}</div>
+      </div>
+    `).join("");
+  }
+
+  function updatePhysicsGrid() {
+    if (state.activeTab !== "physics" || !state.lastResult) return;
+    const res = state.lastResult;
+    const Tref = state.Tin + 273.15;
+    const Ka = gillespieBeattieKa(Tref);
+    const dH = deltaHrxn(Tref) / 1000; // kJ/mol N2
+    const fug = getFugacities(Tref, state.P, state.realGas);
+    const Kphi = fug.NH3.phi / (Math.sqrt(fug.N2.phi) * Math.pow(fug.H2.phi, 1.5));
+
+    document.getElementById("physicsGrid").innerHTML = `
+      <div class="eq-card">
+        <h4>Gillespie–Beattie Equilibrium</h4>
+        <div class="eq-formula">log₁₀Kₐ = -2.691logT + 2001.6/T + …</div>
+        <div class="eq-vals">
+          T_in = ${Tref.toFixed(1)} K<br>
+          Kₐ(T_in) = ${Ka.toExponential(3)} atm⁻¹<br>
+          ΔH_rxn(T) = ${dH.toFixed(2)} kJ/mol N₂<br>
+          X_eq(T_in) = ${(res.eqLimit * 100).toFixed(2)}%
+        </div>
+      </div>
+      <div class="eq-card">
+        <h4>Peng–Robinson Fugacity (PR-EOS)</h4>
+        <div class="eq-formula">aᵢ = φᵢ(T,P) · yᵢ · P_atm</div>
+        <div class="eq-vals">
+          φ_N₂ = ${fug.N2.phi.toFixed(3)} (Z=${fug.N2.Z.toFixed(3)})<br>
+          φ_H₂ = ${fug.H2.phi.toFixed(3)} (Z=${fug.H2.Z.toFixed(3)})<br>
+          φ_NH₃ = ${fug.NH3.phi.toFixed(3)} (Z=${fug.NH3.Z.toFixed(3)})<br>
+          K_φ = ${Kphi.toFixed(3)} (${Kphi < 1 ? "Favors NH₃" : "Ideal"})
+        </div>
+      </div>
+      <div class="eq-card">
+        <h4>Dyson–Simon Kinetics &amp; Ergun ΔP</h4>
+        <div class="eq-formula">r = 2f·η·k(T)[Kₐ²a_N₂(a_H₂³/a_NH₃²)^α − …]</div>
+        <div class="eq-vals">
+          Catalyst: ${CATALYSTS[state.cat].name}<br>
+          Avg Effectiveness η = ${res.pfr.avgEta.toFixed(3)}<br>
+          Peak Rate = ${res.pfr.peakRate.toFixed(1)} kmol/m³·h<br>
+          Bed ΔP (Ergun) = ${res.pfr.dP_bar.toFixed(2)} bar
+        </div>
+      </div>
+      <div class="eq-card">
+        <h4>Flash VLE &amp; Shaft Work</h4>
+        <div class="eq-formula">P_NH₃ˢᵃᵗ(Antoine) / P_cond = y_NH₃,vap</div>
+        <div class="eq-vals">
+          P_NH₃ˢᵃᵗ(${state.Tcond}°C) = ${res.Psat.toFixed(2)} bar<br>
+          W_comp = ${(res.W_fresh_kW + res.W_rec_kW).toFixed(0)} kW<br>
+          W_refrig = ${res.W_refrig_kW.toFixed(0)} kW<br>
+          Steam Credit = -${res.steamCredit_kW.toFixed(0)} kW
+        </div>
+      </div>
+    `;
+  }
+
+  function updateKPIsAndMissions() {
+    const res = state.lastResult;
+    if (!res) return;
+
+    document.getElementById("simClock").textContent = `t = ${state.simMin.toFixed(1)} min`;
+    document.getElementById("kpiProd").textContent = `${res.prod_tpd.toFixed(1)} t/d`;
+    document.getElementById("kpiProdSub").textContent = `${res.F_NH3_liq.toFixed(1)} kmol/h liquid`;
+    document.getElementById("kpiConv").textContent = `${(res.pfr.X_pass * 100).toFixed(1)}% / ${(res.loopConvN2 * 100).toFixed(1)}%`;
+    document.getElementById("kpiEq").textContent = `Inlet Eq. Limit: ${(res.eqLimit * 100).toFixed(1)}%`;
+    document.getElementById("kpiEnergy").textContent = `${res.totalSpecEnergy.toFixed(2)} GJ/t`;
+    document.getElementById("kpiTemp").textContent = `Peak Bed: ${res.pfr.peakT_C.toFixed(0)} °C (Out ${res.pfr.Tout_C.toFixed(0)} °C)`;
+    document.getElementById("kpiCat").textContent = `${(state.catHealth * 100).toFixed(1)}%`;
+    document.getElementById("kpiInert").textContent = `Loop Ar: ${res.inertLoopPct.toFixed(1)}% | ΔP: ${res.pfr.dP_bar.toFixed(2)} bar`;
+
+    // Safety alarms
+    const alarmBar = document.getElementById("alarmBar");
+    const alarmText = document.getElementById("alarmText");
+    const btnRestore = document.getElementById("btnRestoreCat");
+    const sinterT = CATALYSTS[state.cat].sinterT;
+
+    if (res.pfr.peakT_C > sinterT) {
+      alarmBar.className = "alarm-bar visible";
+      alarmText.textContent = `🔥 THERMAL SINTERING ALARM: Peak bed temp (${res.pfr.peakT_C.toFixed(0)}°C) exceeds ${sinterT}°C! Catalyst activity degrading!`;
+      btnRestore.style.display = "inline-flex";
+    } else if (state.Tin < 315 && res.pfr.X_pass < 0.03) {
+      alarmBar.className = "alarm-bar visible warn";
+      alarmText.textContent = `❄️ AUTOTHERMAL EXTINCTION: Bed inlet temperature (${state.Tin}°C) is too cold to sustain reaction kinetics.`;
+      btnRestore.style.display = state.catHealth < 0.99 ? "inline-flex" : "none";
+    } else if (res.inertLoopPct > 28) {
+      alarmBar.className = "alarm-bar visible warn";
+      alarmText.textContent = `⚠️ INERT BLANKETING: Argon reached ${res.inertLoopPct.toFixed(1)}% in the recycle loop. Open Purge Valve!`;
+      btnRestore.style.display = state.catHealth < 0.99 ? "inline-flex" : "none";
+    } else if (state.catHealth < 0.95) {
+      alarmBar.className = "alarm-bar visible warn";
+      alarmText.textContent = `⚠️ Catalyst partially sintered (${(state.catHealth * 100).toFixed(0)}% activity remaining).`;
+      btnRestore.style.display = "inline-flex";
+    } else {
+      alarmBar.className = "alarm-bar";
+      btnRestore.style.display = "none";
+    }
+
+    // Mission objectives
+    const m = MISSIONS[state.mission];
+    document.getElementById("missionTitle").textContent = m.title;
+    document.getElementById("missionDesc").textContent = m.desc;
+    const objList = document.getElementById("objList");
+    if (m.objectives.length === 0) {
+      objList.innerHTML = "";
+      document.getElementById("missionScore").textContent = "Free Play";
+      document.getElementById("missionScore").style.color = "var(--cyan)";
+    } else {
+      let passed = 0;
+      objList.innerHTML = m.objectives.map(o => {
+        const ok = o.check(res);
+        if (ok) passed++;
+        return `
+          <div class="obj-item ${ok ? "pass" : ""}">
+            <span>${ok ? "✅" : "⬜"} ${o.label}</span>
+            <span class="obj-badge">${o.fmt(res)}</span>
+          </div>
+        `;
+      }).join("");
+      const scoreEl = document.getElementById("missionScore");
+      scoreEl.textContent = passed === m.objectives.length ? "MISSION COMPLETE!" : `${passed}/${m.objectives.length} Met`;
+      scoreEl.style.color = passed === m.objectives.length ? "var(--emerald)" : "var(--amber)";
+    }
+
+    updateInspector();
+    updatePhysicsGrid();
+  }
+
+  // =========================================================================
+  // 8. CONTROL BINDINGS
+  // =========================================================================
+  function bindSlider(id, valId, key, fmt) {
+    const el = document.getElementById(id);
+    const valEl = document.getElementById(valId);
+    el.addEventListener("input", () => {
+      state[key] = parseFloat(el.value);
+      valEl.textContent = fmt(state[key]);
+      if (!state.running) {
+        stepPlant(0.05);
+        updateKPIsAndMissions();
+        drawPlots();
+      }
+    });
+  }
+
+  bindSlider("s-P", "v-P", "P", v => `${v} bar`);
+  bindSlider("s-Tin", "v-Tin", "Tin", v => `${v} °C`);
+  bindSlider("s-F", "v-F", "Fmakeup", v => `${v} kmol/h`);
+  bindSlider("s-ratio", "v-ratio", "ratio", v => `${v.toFixed(2)} : 1`);
+  bindSlider("s-inert", "v-inert", "inertPct", v => `${v.toFixed(2)} %`);
+  bindSlider("s-V", "v-V", "Vcat", v => `${v.toFixed(1)} m³`);
+  bindSlider("s-dp", "v-dp", "dp", v => `${v.toFixed(1)} mm`);
+  bindSlider("s-cool", "v-cool", "cool", v => `${v} %`);
+  bindSlider("s-Tcond", "v-Tcond", "Tcond", v => `${v} °C`);
+  bindSlider("s-purge", "v-purge", "purgePct", v => `${v.toFixed(1)} %`);
+
+  document.getElementById("sel-cat").addEventListener("change", e => { state.cat = e.target.value; });
+  document.getElementById("sel-mode").addEventListener("change", e => { state.mode = e.target.value; });
+  document.getElementById("chk-realgas").addEventListener("change", e => { state.realGas = e.target.checked; });
+  document.getElementById("chk-diff").addEventListener("change", e => { state.diff = e.target.checked; });
+
+  // Toolbar buttons
+  const btnPlay = document.getElementById("btnPlay");
+  const liveDot = document.getElementById("liveDot");
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "⏸ Pause" : "▶ Run";
+    liveDot.classList.toggle("paused", !state.running);
+  });
+
+  const btnSpeed = document.getElementById("btnSpeed");
+  btnSpeed.addEventListener("click", () => {
+    state.speed = state.speed === 1 ? 5 : state.speed === 5 ? 20 : 1;
+    btnSpeed.textContent = `Speed: ${state.speed}×`;
+  });
+
+  document.getElementById("btnSteady").addEventListener("click", () => {
+    convergeSteadyState();
+    updateKPIsAndMissions();
+    drawPlots();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    state.recycle = { N2: 340, H2: 1020, NH3: 32, Ar: 45 };
+    state.catHealth = 1.0;
+    state.simMin = 0;
+    state.history = [];
+    stepPlant(0.1);
+    updateKPIsAndMissions();
+    drawPlots();
+  });
+
+  document.getElementById("btnRestoreCat").addEventListener("click", () => {
+    state.catHealth = 1.0;
+    updateKPIsAndMissions();
+  });
+
+  // Mission selector presets
+  document.getElementById("missionSelect").addEventListener("change", (e) => {
+    state.mission = e.target.value;
+    if (state.mission === "m3") {
+      state.inertPct = 2.2;
+      document.getElementById("s-inert").value = 2.2;
+      document.getElementById("v-inert").textContent = "2.20 %";
+      state.purgePct = 0.4;
+      document.getElementById("s-purge").value = 0.4;
+      document.getElementById("v-purge").textContent = "0.4 %";
+    } else if (state.mission === "m4") {
+      state.P = 110;
+      document.getElementById("s-P").value = 110;
+      document.getElementById("v-P").textContent = "110 bar";
+    }
+    updateKPIsAndMissions();
+  });
+
+  // Analytics & Control Tabs
+  document.querySelectorAll("#chartTabs .tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#chartTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.activeTab = btn.dataset.tab;
+      const isPhys = state.activeTab === "physics";
+      document.getElementById("chartWrap").style.display = isPhys ? "none" : "block";
+      document.getElementById("physicsGrid").classList.toggle("active", isPhys);
+      if (isPhys) updatePhysicsGrid(); else drawPlots();
+    });
+  });
+
+  document.querySelectorAll("#ctrlTabs .tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#ctrlTabs .tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      ["op", "rx", "sep"].forEach(id => {
+        document.getElementById("ctab-" + id).style.display = btn.dataset.ctab === id ? "flex" : "none";
+      });
+    });
+  });
+
+  // =========================================================================
+  // 9. MAIN ANIMATION & SIMULATION LOOP
+  // =========================================================================
+  convergeSteadyState();
+  updateKPIsAndMissions();
+
+  let lastTs = performance.now();
+  let uiAccum = 0;
+
+  function frame(ts) {
+    const dtSec = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (state.running) {
+      stepPlant(dtSec * 0.25 * state.speed);
+    }
+
+    drawFlowsheet(dtSec);
+
+    uiAccum += dtSec;
+    if (uiAccum >= 0.14) {
+      uiAccum = 0;
+      updateKPIsAndMissions();
+      drawPlots();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

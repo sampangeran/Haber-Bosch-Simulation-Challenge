@@ -1,1238 +1,1527 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Haber-Bosch Simulation: Ammonia Plant</title>
-<style>
-  :root{
-    --accent:#4fc3f7;
-    --accent2:#0288d1;
-    --green:#4caf50;
-    --amber:#ffa726;
-    --red:#ef5350;
-    --text:#e8eef8;
-    --muted:#8a95a6;
-
-    --panel-navy:#0d1a38;
-    --panel-navy-edge:#1b2c56;
-    --ctrl-card:#333333;
-    --ctrl-card-border:#4d4d4d;
-    --ctrl-label:#6bd6e0;
-    --output-panel:#c7c7c7;
-    --output-label:#6b5636;
-    --output-box:#ffffff;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;
-    background-color:#8f8f8f;
-    background-image:
-      repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 2px, rgba(0,0,0,0.04) 2px 4px);
-    color:var(--text);
-    font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-    line-height:1.4;
-  }
-  header{
-    position:sticky;
-    top:0;
-    z-index:50;
-    background:linear-gradient(180deg, #2b2b2b 0%, #141414 100%);
-    border-bottom:2px solid #050505;
-    padding:10px 20px;
-    display:flex;
-    align-items:center;
-    gap:14px;
-  }
-  header .logo{
-    height:auto;
-    max-height:48px;
-    width:auto;
-    max-width:140px;
-    object-fit:contain;
-    background:#fff;
-    border-radius:6px;
-    padding:3px 6px;
-    flex-shrink:0;
-  }
-  header h1{
-    margin:0;
-    font-size:1.3rem;
-    color:var(--ctrl-label);
-    letter-spacing:0.3px;
-    font-weight:700;
-  }
-  header .sub{color:#8a8a8a;font-size:0.75rem;margin-top:2px;}
-
-  button{
-    font-family:inherit;
-    cursor:pointer;
-    border:none;
-    border-radius:6px;
-    transition:transform .12s ease, filter .12s ease;
-  }
-  button:active{transform:scale(0.96);}
-
-  main.dashboard{
-    display:grid;
-    grid-template-columns:1.35fr 1fr;
-    grid-template-areas:
-      "diagram diagram"
-      "controls output";
-    gap:16px;
-    padding:20px;
-    max-width:1300px;
-    margin:0 auto;
-  }
-  @media (max-width:900px){
-    main.dashboard{
-      grid-template-columns:1fr;
-      grid-template-areas:
-        "diagram"
-        "controls"
-        "output";
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haber–Bosch Process Simulator | Calvin Institute of Technology</title>
+  <style>
+    :root {
+      --cit-red: #9e1b24;
+      --cit-red-dark: #7a1219;
+      --cit-charcoal: #181c24;
+      --cit-navy: #14243b;
+      --cit-gold: #d4a136;
+      --bg-page: #f5f6f8;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #dfe4ec;
+      --border-strong: #c6d0de;
+      --text-main: #181c24;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --emerald: #059669;
+      --amber: #d97706;
+      --crimson: #b91c1c;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: Georgia, 'Times New Roman', serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-  }
 
-  /* ============ PLANT DIAGRAM PANEL ============ */
-  .diagram-panel{
-    grid-area:diagram;
-    background:var(--panel-navy);
-    border:3px solid #3a3a3a;
-    border-radius:6px;
-    padding:12px;
-    position:relative;
-    box-shadow:inset 0 0 30px rgba(0,0,0,0.5);
-  }
-  .top-right-row{
-    display:flex;
-    align-items:flex-start;
-    justify-content:flex-end;
-    gap:12px;
-    flex-wrap:wrap;
-    margin-bottom:10px;
-  }
-  .bottom-right-row{
-    display:flex;
-    justify-content:flex-end;
-    margin-top:10px;
-  }
-  .hour-badge{
-    background:#c9c9c9;
-    border:2px solid #9a9a9a;
-    border-radius:6px;
-    padding:6px 14px;
-    text-align:center;
-    box-shadow:0 2px 4px rgba(0,0,0,0.4);
-    flex-shrink:0;
-  }
-  .hour-badge .num{font-size:1.5rem;font-weight:800;color:#333;line-height:1;}
-  .hour-badge .lbl{font-size:0.62rem;color:#555;text-transform:uppercase;letter-spacing:0.3px;}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-page);
+      color: var(--text-body);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-  .plant-diagram{
-    position:relative;
-    height:280px;
-    background:
-      radial-gradient(ellipse at 30% 30%, #16294f 0%, transparent 60%),
-      radial-gradient(ellipse at 70% 70%, #14264a 0%, transparent 60%),
-      #0a1530;
-    border-radius:4px;
-    overflow:hidden;
-  }
-  .pd-el{position:absolute;box-sizing:border-box;}
-  .intake-box{background:#cbb994;border:2px solid #8d7c5c;border-radius:3px;display:flex;align-items:center;justify-content:center;}
-  .tank-label{font-size:0.62rem;font-weight:800;color:#3a2c22;letter-spacing:0.3px;pointer-events:none;}
-  .intake-box.n2.active{animation:tankPulseN2 0.8s ease-in-out infinite;}
-  .intake-box.h2.active{animation:tankPulseH2 0.8s ease-in-out infinite;}
-  .intake-box.purge-active{animation:tankPulsePurge 0.8s ease-in-out infinite;}
-  @keyframes tankPulseN2{0%,100%{box-shadow:0 0 0 rgba(79,195,247,0);}50%{box-shadow:0 0 12px 4px rgba(79,195,247,0.8);}}
-  @keyframes tankPulseH2{0%,100%{box-shadow:0 0 0 rgba(255,213,79,0);}50%{box-shadow:0 0 12px 4px rgba(255,213,79,0.8);}}
-  @keyframes tankPulsePurge{0%,100%{box-shadow:0 0 0 rgba(255,167,38,0);}50%{box-shadow:0 0 12px 4px rgba(255,167,38,0.8);}}
-  .purge-label{
-    color:#9aa5b3;
-    font-size:0.62rem;
-    font-weight:700;
-    text-align:center;
-    letter-spacing:0.3px;
-    text-transform:uppercase;
-    pointer-events:none;
-  }
-  .purge-puff{
-    position:absolute;
-    border-radius:50%;
-    background:radial-gradient(circle, rgba(220,220,220,0.85) 0%, rgba(220,220,220,0) 70%);
-    pointer-events:none;
-    animation:puffRise 1.1s ease-out forwards;
-  }
-  @keyframes puffRise{
-    0%{transform:translate(0,0) scale(0.5);opacity:0.8;}
-    100%{transform:translate(var(--puffx,10px),-46px) scale(1.6);opacity:0;}
-  }
-  .pipe{background:#cbb994;border:1px solid #8d7c5c;overflow:hidden;}
-  .pipe.ph.flow::after, .pipe.pv.flow::after{
-    content:'';
-    position:absolute;
-    inset:0;
-  }
-  .pipe.ph.flow::after{
-    background:repeating-linear-gradient(
-      90deg,
-      rgba(79,195,247,0) 0px, rgba(79,195,247,0) 10px,
-      rgba(120,215,255,0.75) 10px, rgba(120,215,255,0.75) 16px,
-      rgba(79,195,247,0) 16px, rgba(79,195,247,0) 26px
-    );
-    background-size:26px 100%;
-    animation:flowRight 0.7s linear infinite;
-  }
-  .pipe.pv.flow::after{
-    background:repeating-linear-gradient(
-      180deg,
-      rgba(79,195,247,0) 0px, rgba(79,195,247,0) 10px,
-      rgba(120,215,255,0.75) 10px, rgba(120,215,255,0.75) 16px,
-      rgba(79,195,247,0) 16px, rgba(79,195,247,0) 26px
-    );
-    background-size:100% 26px;
-    animation:flowDown 0.7s linear infinite;
-  }
-  @keyframes flowRight{from{background-position-x:0;}to{background-position-x:26px;}}
-  @keyframes flowDown{from{background-position-y:0;}to{background-position-y:26px;}}
-  .pipe.pv.flow-up.flow::after{animation-direction:reverse;}
-  .fan-wrap{
-    width:56px;height:56px;border-radius:50%;
-    background:#cbb994;border:2px solid #8d7c5c;
-    display:flex;align-items:center;justify-content:center;
-    overflow:hidden;
-  }
-  body.pump-img-ready .fan-wrap{
-    background-image:url('pump.png');
-    background-size:cover;
-    background-position:center;
-  }
-  .fan-blades{
-    width:44%;height:44%;
-    border-radius:50%;
-    background:
-      linear-gradient(#f2e8d0,#f2e8d0) center/70% 14% no-repeat,
-      linear-gradient(#f2e8d0,#f2e8d0) center/14% 70% no-repeat,
-      #7a6a4d;
-    box-shadow:0 0 3px rgba(0,0,0,0.5), inset 0 0 2px rgba(0,0,0,0.3);
-    transition:transform .05s linear;
-  }
-  .fan-blades.spin{animation:spin 0.3s linear infinite;}
-  @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
-  .reactor-box{
-    background:#3a2c22;
-    border:2px solid #cbb994;
-    border-radius:6px;
-    display:flex;align-items:center;justify-content:center;
-    overflow:hidden;
-  }
-  body.reactor-img-ready .reactor-box{
-    background-image:url('reactor.jpeg');
-    background-size:cover;
-    background-position:center;
-  }
-  body.reactor-img-ready .reactor-box::after{
-    content:'';
-    position:absolute;
-    inset:0;
-    background:rgba(0,0,0,0.25);
-  }
-  .flame-glow{
-    font-size:2rem;
-    filter:drop-shadow(0 0 8px rgba(255,120,20,0.8));
-    transition:opacity .1s ease, transform .1s ease;
-    position:relative;
-    z-index:1;
-  }
-  .tank{
-    background:#0d1a38;
-    border:2px solid #4fc3f7;
-    border-radius:5px;
-    overflow:hidden;
-    display:flex;
-    align-items:flex-end;
-  }
-  .tank-fill{
-    width:100%;
-    height:0%;
-    background:repeating-linear-gradient(
-      to bottom,
-      rgba(79,195,247,0.6) 0px, rgba(79,195,247,0.6) 3px,
-      rgba(79,195,247,0.28) 3px, rgba(79,195,247,0.28) 6px
-    );
-    transition:height .4s ease;
-  }
-  .equation-badge{
-    display:flex;
-    flex-direction:column;
-    align-items:flex-start;
-    gap:5px;
-    background:#c9c9c9;
-    border:2px solid #9a9a9a;
-    border-radius:6px;
-    padding:8px 14px;
-    box-shadow:0 2px 4px rgba(0,0,0,0.4);
-    flex-shrink:0;
-  }
-  .equation-badge .eq-text{font-size:1rem;font-weight:800;color:#333;}
-  .equation-badge .eq-text .arrow{color:#555;margin:0 6px;}
-  .equation-badge .eq-sub{font-size:0.68rem;font-weight:700;color:#7a1a1a;letter-spacing:0.2px;}
-  .legend-dots{display:flex;gap:12px;}
-  .legend-dots .dot{display:inline-flex;align-items:center;gap:4px;font-size:0.62rem;color:#555;font-weight:600;}
-  .legend-dots .swatch{width:8px;height:8px;border-radius:50%;display:inline-block;}
-  .legend-dots .swatch.n2{background:#4fc3f7;}
-  .legend-dots .swatch.h2{background:#ffd54f;}
-  .legend-dots .swatch.nh3{background:#4caf50;}
+    /* Calvin Institutional Utility Bar */
+    .cit-utility-bar {
+      background: var(--cit-charcoal);
+      color: rgba(255,255,255,0.85);
+      font-size: 11px;
+      padding: 5px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      letter-spacing: 0.02em;
+    }
+    .cit-utility-bar span.motto {
+      color: #f0d58c;
+      font-family: var(--font-serif);
+      font-style: italic;
+    }
 
-  .factory-status{
-    text-align:center;
-    font-size:0.78rem;
-    color:var(--amber);
-    font-weight:700;
-    margin-top:8px;
-    min-height:1.2em;
-  }
-  .factory-status.idle{color:#9aa5b3;font-weight:600;}
+    /* Calvin Crimson Red Header */
+    header.topbar {
+      background: linear-gradient(135deg, var(--cit-red) 0%, var(--cit-red-dark) 100%);
+      color: #ffffff;
+      border-bottom: 3px solid var(--cit-gold);
+      padding: 12px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 3px 14px rgba(122, 18, 25, 0.25);
+    }
 
-  .clock-wrap{margin-top:8px;}
-  .clock-label{display:flex;justify-content:space-between;font-size:0.7rem;color:#9aa5b3;margin-bottom:4px;}
-  .clock-bar{height:9px;border-radius:5px;background:#1e2b47;overflow:hidden;}
-  .clock-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:5px;transition:width .1s linear;}
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand img.cit-logo {
+      height: 42px;
+      width: auto;
+      background: #ffffff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+    }
+    .brand-fallback {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--cit-red);
+      font-weight: 800;
+      font-size: 13px;
+      display: none;
+      place-items: center;
+      border: 2px solid var(--cit-gold);
+    }
+    .brand-eyebrow {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #fde6aa;
+      font-weight: 700;
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      font-size: 11px;
+      color: rgba(255,255,255,0.84);
+    }
 
-  .eq-track{position:relative;height:9px;border-radius:5px;background:linear-gradient(90deg,#2a3c56 0%,#4caf50 50%,#4fc3f7 100%);margin:10px 0 4px 0;}
-  .eq-dot{position:absolute;top:50%;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 0 8px 2px rgba(79,195,247,0.8);transform:translate(-50%,-50%);transition:left .25s ease;}
-  .eq-labels{display:flex;justify-content:space-between;font-size:0.64rem;color:#9aa5b3;}
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      background: rgba(255,255,255,0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: rgba(255,255,255,0.24); border-color: rgba(255,255,255,0.5); }
+    .btn.gold {
+      background: var(--cit-gold);
+      color: var(--cit-charcoal);
+      border-color: var(--cit-gold);
+    }
+    .btn.gold:hover { background: #e1b146; }
+    .btn.emerald {
+      background: var(--emerald);
+      color: #ffffff;
+      border-color: var(--emerald);
+    }
+    .btn.emerald:hover { background: #047857; }
+    .btn.danger {
+      background: var(--crimson);
+      color: #ffffff;
+      border-color: var(--crimson);
+    }
 
-  /* ============ CONTROL PANEL ============ */
-  .control-panel{
-    grid-area:controls;
-    padding:6px 4px 4px 4px;
-  }
-  .control-panel-title{
-    text-align:center;
-    color:#e0f7fa;
-    font-size:1.05rem;
-    font-weight:700;
-    letter-spacing:1px;
-    text-transform:uppercase;
-    margin-bottom:10px;
-    text-shadow:0 1px 2px rgba(0,0,0,0.5);
-    display:flex;align-items:center;justify-content:center;gap:6px;
-  }
-  .control-panel-title .qmark{
-    width:18px;height:18px;border-radius:50%;
-    border:1px solid #e0f7fa;
-    font-size:0.65rem;
-    display:inline-flex;align-items:center;justify-content:center;
-    cursor:help;
-  }
-  .ctrl-grid{
-    display:grid;
-    grid-template-columns:repeat(3, 1fr);
-    gap:10px;
-  }
-  @media (max-width:600px){ .ctrl-grid{grid-template-columns:1fr;} }
-  @media (max-width:480px){ .fan-wrap{width:38px;height:38px;} }
-  .ctrl-card{
-    background:var(--ctrl-card);
-    border:1px solid var(--ctrl-card-border);
-    border-radius:8px;
-    padding:10px;
-    text-align:center;
-  }
-  .ctrl-label{
-    color:var(--ctrl-label);
-    font-size:0.82rem;
-    font-weight:700;
-    margin-bottom:8px;
-    cursor:help;
-  }
-  .stepper-btn{
-    width:34px;height:34px;
-    border-radius:50%;
-    color:#fff;
-    font-size:0.85rem;
-    display:inline-flex;align-items:center;justify-content:center;
-    box-shadow:0 2px 3px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.3);
-    margin:2px 0;
-  }
-  .stepper-btn:disabled{opacity:0.35;cursor:not-allowed;}
-  .value-box{
-    background:var(--output-box);
-    color:#222;
-    border-radius:5px;
-    padding:5px 4px;
-    font-weight:700;
-    font-size:0.82rem;
-    margin:4px auto;
-    width:80%;
-    box-shadow:inset 0 1px 3px rgba(0,0,0,0.3);
-  }
-  .value-box .unit{color:#666;font-weight:600;font-size:0.72rem;margin-left:3px;}
-  .sb-red{background:linear-gradient(#e46a6a,#c73c3c);}
-  .sb-green{background:linear-gradient(#6fcf7d,#3fa050);}
-  .sb-lightblue{background:linear-gradient(#7dd0f5,#3fa9d6);}
-  .sb-magenta{background:linear-gradient(#e178c2,#c04a9c);}
-  .sb-teal{background:linear-gradient(#4fd0c4,#219488);}
-  .sb-darkteal{background:linear-gradient(#2c8a86,#175c58);}
-  .sb-lightteal{background:linear-gradient(#a6e8e0,#5fc2b8);}
-  .sb-darkblue{background:linear-gradient(#3a5ea8,#203a70);}
+    /* Alarm Banner */
+    .alarm-bar {
+      display: none;
+      padding: 8px 22px;
+      background: #fef2f2;
+      border-bottom: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 12px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .alarm-bar.visible { display: flex; }
+    .alarm-bar.warn {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
 
-  .cat-card .radio-row{
-    display:flex;align-items:center;flex-wrap:wrap;gap:8px;
-    font-size:0.78rem;color:var(--text);
-    padding:4px 2px;
-    cursor:pointer;
-    text-align:left;
-  }
-  .cat-card .radio-row .cat-name{flex:1;}
-  .cat-card .radio-row .cat-price{
-    font-size:0.66rem;
-    font-weight:700;
-    color:var(--muted);
-    white-space:nowrap;
-  }
-  .cat-card .radio-row.active .cat-price{color:var(--accent);}
-  .cat-card .radio-row .cat-temp{
-    flex-basis:100%;
-    margin-left:22px;
-    font-size:0.6rem;
-    font-weight:700;
-    letter-spacing:0.3px;
-    text-transform:uppercase;
-    color:var(--muted);
-  }
-  .cat-card .radio-row.active .cat-temp{color:var(--amber);}
-  .radio-circle{
-    width:14px;height:14px;border-radius:50%;
-    border:2px solid #7fd0e8;
-    background:#1c1c1c;
-    flex-shrink:0;
-    position:relative;
-  }
-  .radio-row.active .radio-circle{border-color:#4fc3f7;}
-  .radio-row.active .radio-circle::after{
-    content:'';position:absolute;inset:2px;border-radius:50%;background:#4fc3f7;
-  }
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(370px, 1fr);
+      gap: 16px;
+      padding: 16px 22px 26px;
+      max-width: 1700px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
 
-  .ctrl-buttons{
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
-    gap:10px;
-    margin-top:12px;
-  }
-  .btn-reset-style{background:linear-gradient(#f2f2f2,#d4d4d4);color:#333;font-weight:700;padding:10px 6px;font-size:0.82rem;border:1px solid #b8b8b8;}
-  .btn-run-style{background:linear-gradient(#3fae6c,#237a45);color:#fff;font-weight:800;padding:10px 6px;font-size:0.9rem;letter-spacing:0.5px;border:1px solid #1e5f37;}
-  .btn-results-style{background:linear-gradient(#2bb3c2,#1a7d89);color:#fff;font-weight:700;padding:10px 6px;font-size:0.8rem;border:1px solid #145f68;}
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
 
-  .kbd-hint{font-size:0.66rem;color:#4a4a4a;text-align:center;margin-top:10px;}
-  .kbd-hint kbd{background:#fff;border:1px solid #aaa;border-radius:4px;padding:1px 6px;color:#333;}
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(24, 28, 36, 0.05);
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 16px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cit-charcoal);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot-live {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(5,150,105,0.2);
+      animation: pulse 1.6s infinite;
+    }
+    .dot-live.paused { background: var(--amber); box-shadow: none; animation: none; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-  /* ============ OUTPUT MONITOR PANEL ============ */
-  .output-col{grid-area:output;display:flex;flex-direction:column;gap:10px;}
-  .output-panel{
-    background:var(--output-panel);
-    border:3px solid #7a7a7a;
-    border-radius:6px;
-    padding:14px;
-  }
-  .output-panel-title{
-    text-align:center;
-    color:#5a4a30;
-    font-size:1rem;
-    font-weight:800;
-    letter-spacing:1px;
-    margin-bottom:10px;
-  }
-  .op-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-    padding:6px 2px;
-    cursor:help;
-  }
-  .op-label{color:var(--output-label);font-weight:700;font-size:0.8rem;flex:1;}
-  .op-value-wrap{display:flex;align-items:center;gap:6px;}
-  .op-value{
-    background:var(--output-box);
-    min-width:74px;
-    text-align:right;
-    padding:5px 8px;
-    border-radius:4px;
-    font-weight:700;
-    color:#222;
-    font-size:0.82rem;
-    box-shadow:inset 0 1px 3px rgba(0,0,0,0.3);
-  }
-  .op-unit{color:var(--output-label);font-size:0.72rem;font-weight:600;min-width:44px;}
+    /* Process Flow Diagram Canvas */
+    .flowsheet-wrap {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #162336 0%, #0d1522 100%);
+      height: 520px;
+    }
+    canvas#flowCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .flow-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
-  .gauge-wrap{margin:6px 0 10px 0;}
-  .gauge-label{font-size:0.72rem;color:var(--output-label);font-weight:700;margin-bottom:4px;cursor:help;}
-  .gauge-track{height:18px;border-radius:6px;background:#8a8a8a;border:1px solid #6a6a6a;overflow:hidden;position:relative;}
-  .gauge-fill{height:100%;width:0%;border-radius:6px 0 0 6px;transition:width .5s ease, background .5s ease;}
-  .gauge-marks{display:flex;justify-content:space-between;font-size:0.62rem;color:#5a4a30;margin-top:3px;}
+    /* Stream Inspector Strip */
+    .inspector-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+    }
+    .insp-cell {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+    }
+    .insp-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+    .insp-val { font-size: 13px; font-weight: 700; color: var(--cit-charcoal); margin-top: 2px; }
 
-  .profit-panel{
-    background:#e6e6e6;
-    border:3px solid #7a7a7a;
-    border-radius:6px;
-    padding:14px 16px;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-  }
-  .profit-label{font-size:1.15rem;font-weight:800;color:#222;}
-  .profit-value{
-    background:var(--output-box);
-    padding:8px 14px;
-    border-radius:5px;
-    font-weight:800;
-    font-size:1.15rem;
-    box-shadow:inset 0 1px 3px rgba(0,0,0,0.3);
-  }
-  .profit-value.pos{color:var(--green);}
-  .profit-value.neg{color:var(--red);}
-  .profit-unit{color:#555;font-weight:700;font-size:0.85rem;}
+    /* KPI Grids */
+    .kpi-section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 10px 14px 0;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding: 8px 14px 12px;
+    }
+    .kpi-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--cit-red);
+      border-radius: 8px;
+      padding: 9px 11px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .kpi-card.emerald { border-top-color: var(--emerald); }
+    .kpi-card.gold { border-top-color: var(--cit-gold); }
+    .kpi-card.navy { border-top-color: var(--cit-navy); }
+    .kpi-card.profit-pos { border-top-color: var(--emerald); background: #f0fdf4; }
+    .kpi-card.profit-neg { border-top-color: var(--crimson); background: #fef2f2; }
+    .kpi-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .kpi-value { font-size: 18px; font-weight: 800; color: var(--cit-charcoal); margin-top: 2px; }
+    .kpi-card.profit-pos .kpi-value { color: #065f46; }
+    .kpi-card.profit-neg .kpi-value { color: #991b1b; }
+    .kpi-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
 
-  .profit-banner{
-    margin-top:2px;
-    padding:10px;
-    border-radius:8px;
-    text-align:center;
-    font-weight:700;
-    font-size:0.85rem;
-    display:none;
-  }
-  .profit-banner.excellent{background:rgba(76,175,80,0.18);color:#1b5e20;border:1px solid var(--green);}
-  .profit-banner.good{background:rgba(76,175,80,0.12);color:#1b5e20;border:1px solid #3a8a3f;}
-  .profit-banner.marginal{background:rgba(255,167,38,0.18);color:#7a4a00;border:1px solid var(--amber);}
-  .profit-banner.loss{background:rgba(239,83,80,0.18);color:#7a1a1a;border:1px solid var(--red);}
-  .profit-banner.shutdown{background:rgba(239,83,80,0.25);color:#7a1a1a;border:1px solid var(--red);}
+    /* Controls */
+    .controls-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .ctrl-group { display: flex; flex-direction: column; gap: 11px; }
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .ctrl-head label { color: var(--text-main); font-weight: 600; }
+    .ctrl-head span.val {
+      color: var(--cit-red-dark);
+      background: #fdf2f3;
+      border: 1px solid rgba(158,27,36,0.22);
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+    }
 
-  /* ============ SECONDARY DARK PANELS (notes / tooltips / results) ============ */
-  .secondary-wrap{max-width:1300px;margin:0 auto;padding:0 20px 24px 20px;display:grid;grid-template-columns:1fr;gap:16px;}
-  .dark-panel{background:#162032;border:1px solid #1e2c42;border-radius:14px;padding:18px;color:var(--text);}
-  .dark-panel h2{margin:0 0 12px 0;font-size:1rem;color:var(--accent);}
-  .dark-panel p{font-size:0.82rem;color:#c3d3e6;margin:0 0 10px 0;}
-  .dark-panel strong{color:var(--accent);}
-  .dark-panel code{background:#0a1220;padding:1px 6px;border-radius:4px;color:var(--accent);font-size:0.78rem;}
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #dce2ec;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--cit-red);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(122,18,25,0.38);
+      transition: transform 0.1s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.14); background: var(--cit-gold); }
 
-  [data-tip]{position:relative;}
-  [data-tip]::after{
-    content:attr(data-tip);
-    position:absolute;
-    bottom:calc(100% + 8px);
-    left:0;
-    background:#0a1220;
-    color:var(--text);
-    border:1px solid var(--accent2);
-    padding:8px 10px;
-    border-radius:8px;
-    font-size:0.72rem;
-    font-weight:400;
-    line-height:1.35;
-    width:240px;
-    z-index:100;
-    opacity:0;
-    pointer-events:none;
-    transition:opacity .15s ease;
-    box-shadow:0 4px 18px rgba(0,0,0,0.5);
-  }
-  [data-tip]:hover::after{opacity:1;}
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 5px;
+      display: block;
+    }
+    select.ctrl-select {
+      width: 100%;
+      background: #ffffff;
+      color: var(--cit-charcoal);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
-  /* ============ RESULTS MODAL ============ */
-  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(3,7,14,0.75);z-index:200;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;}
-  .modal-overlay.open{display:flex;}
-  .modal-box{background:#162032;border:1px solid #2a3c56;border-radius:14px;padding:20px;width:100%;max-width:1000px;}
-  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
-  .modal-header h2{margin:0;color:var(--accent);font-size:1.05rem;}
-  .btn-secondary{background:#1c2a40;color:var(--text);border:1px solid #2a3c56;padding:9px 16px;font-size:0.85rem;font-weight:600;}
-  .btn-secondary:hover{border-color:var(--accent);}
-  .btn-danger{background:#1c2a40;color:var(--red);border:1px solid #4a2a2a;padding:9px 16px;font-size:0.85rem;font-weight:600;}
-  .btn-danger:hover{border-color:var(--red);}
-  table{width:100%;border-collapse:collapse;font-size:0.78rem;}
-  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid #22334a;white-space:nowrap;}
-  th:first-child,td:first-child{text-align:left;}
-  th{color:var(--muted);font-weight:600;font-size:0.7rem;text-transform:uppercase;position:sticky;top:0;background:#162032;}
-  tr.status-excellent{background:rgba(76,175,80,0.10);}
-  tr.status-good{background:rgba(76,175,80,0.06);}
-  tr.status-marginal{background:rgba(255,167,38,0.08);}
-  tr.status-loss{background:rgba(239,83,80,0.08);}
-  tr.status-shutdown{background:rgba(239,83,80,0.14);}
-  .status-pill{font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:10px;}
-  .status-pill.excellent{color:var(--green);}
-  .status-pill.good{color:var(--green);}
-  .status-pill.marginal{color:var(--amber);}
-  .status-pill.loss, .status-pill.shutdown{color:var(--red);}
-  .table-wrap{max-height:60vh;overflow:auto;}
-
-  @media print{
-    body *{visibility:hidden;}
-    #resultsModal, #resultsModal *{visibility:visible;}
-    #resultsModal{position:absolute;top:0;left:0;width:100%;background:#fff;color:#000;}
-    #resultsModal .modal-overlay{background:#fff;}
-    #resultsModal button{display:none;}
-    tr.status-excellent,tr.status-good,tr.status-marginal,tr.status-loss,tr.status-shutdown{background:#fff !important;}
-    th,td{color:#000;border-color:#999;}
-  }
-</style>
+    /* Institutional Footer */
+    footer.cit-footer {
+      background: var(--cit-charcoal);
+      color: rgba(255,255,255,0.8);
+      border-top: 3px solid var(--cit-red);
+      padding: 14px 22px;
+      font-size: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    footer.cit-footer strong { color: #ffffff; }
+    footer.cit-footer a { color: #f0d58c; text-decoration: none; }
+    footer.cit-footer a:hover { text-decoration: underline; }
+  </style>
 </head>
 <body>
 
-<header>
-  <img class="logo" src="cit_logo.png" alt="Calvin Institute of Technology logo" onerror="this.style.display='none'">
-  <div>
-    <h1>⚗️ Haber-Bosch Simulation: Ammonia Plant</h1>
+<div class="cit-utility-bar">
+  <span>🏛️ CALVIN INSTITUTE OF TECHNOLOGY • School of Science and Engineering • Chemical &amp; Food Processing (CFP)</span>
+  <span class="motto">“God’s People for God’s Glory” — Technology for Shalom</span>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="cit_logo.png" alt="Calvin Institute of Technology" class="cit-logo"
+         onerror="this.style.display='none'; document.getElementById('citFallback').style.display='grid';" />
+    <div id="citFallback" class="brand-fallback">CIT</div>
+    <div>
+      <div class="brand-eyebrow">⚗️ Interactive Chemical Engineering Sandbox</div>
+      <h1>Haber–Bosch Ammonia Synthesis Simulator</h1>
+      <p>Gillespie–Beattie Equilibrium • Peng–Robinson Real-Gas Fugacity • Dyson–Simon Kinetics</p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button id="btnPlay" class="btn gold">▶ Run</button>
+    <button id="btnSpeed" class="btn">⏩ Speed: 1×</button>
+    <button id="btnSteady" class="btn emerald" title="Converge recycle loop to steady state">⚡ Steady State</button>
+    <button id="btnReset" class="btn">↺ Reset Loop</button>
   </div>
 </header>
 
-<main class="dashboard">
+<div id="alarmBar" class="alarm-bar">
+  <span id="alarmText">⚠️ Alarm</span>
+  <button id="btnRestoreCat" class="btn danger" style="padding:4px 10px;font-size:11px;display:none;">🔧 Regenerate Catalyst</button>
+</div>
 
-  <!-- PLANT DIAGRAM (full width) -->
-  <div class="diagram-panel">
-    <div class="top-right-row">
-      <div class="hour-badge"><div class="num" id="hourNum">0</div><div class="lbl">24 Hours</div></div>
-    </div>
-
-    <div class="plant-diagram" id="plantDiagram">
-      <div class="pd-el intake-box n2" id="tankN2" style="left:2%;top:8%;width:8%;height:18%;"><span class="tank-label">N₂</span></div>
-      <div class="pd-el intake-box h2" id="tankH2" style="left:2%;top:58%;width:8%;height:18%;"><span class="tank-label">H₂</span></div>
-      <div class="pd-el pipe ph" style="left:9.7%;top:15.9%;width:3.3%;height:2.2%;"></div>
-      <div class="pd-el pipe pv" id="pipeN2" style="left:12.3%;top:16%;width:2.2%;height:28.5%;"></div>
-      <div class="pd-el pipe ph" style="left:9.7%;top:65.9%;width:3.3%;height:2.2%;"></div>
-      <div class="pd-el pipe pv flow-up" id="pipeH2" style="left:12.3%;top:52.5%;width:2.2%;height:15.6%;"></div>
-      <div class="pd-el pipe ph" style="left:10%;top:44%;width:28%;height:9%;"></div>
-      <div class="pd-el fan-wrap" style="left:16%;top:31%;"><div class="fan-blades" id="fanL"></div></div>
-      <div class="pd-el fan-wrap" style="left:27%;top:31%;"><div class="fan-blades" id="fanR"></div></div>
-      <div class="pd-el pipe ph" style="left:38%;top:44%;width:6%;height:9%;"></div>
-      <div class="pd-el reactor-box" style="left:44%;top:14%;width:14%;height:60%;">
-        <span class="flame-glow" id="flameEl">🔥</span>
+<main class="workspace">
+  <!-- LEFT COLUMN: Interactive Flowsheet -->
+  <section class="left-col">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span id="liveDot" class="dot-live paused"></span>
+          🖥️ Synthesis Loop Flow Diagram (Click any unit to inspect stream)
+        </div>
+        <div class="flow-legend">
+          <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>N₂</span>
+          <span class="legend-item"><span class="swatch" style="background:#f1f5f9; border:1px solid #94a3b8"></span>H₂</span>
+          <span class="legend-item"><span class="swatch" style="background:#10b981"></span>NH₃</span>
+          <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>Ar Inert</span>
+        </div>
       </div>
-      <div class="pd-el pipe ph" style="left:58%;top:44%;width:6%;height:9%;"></div>
-      <div class="pd-el tank" style="left:64%;top:16%;width:12%;height:56%;">
-        <div class="tank-fill" id="tankFill"></div>
-      </div>
-      <div class="pd-el purge-label" style="left:64%;top:8%;width:12%;text-align:center;">NH₃ Tank</div>
-      <div class="pd-el pipe ph" style="left:75.3%;top:44%;width:5.7%;height:9%;"></div>
-      <div class="pd-el pipe pv flow-up" id="pipeVent" style="left:80.1%;top:9%;width:2.2%;height:36%;"></div>
-      <div class="pd-el intake-box" id="purgeStack" style="left:76%;top:3%;width:9%;height:8%;"></div>
-      <div class="pd-el purge-label" style="left:85.5%;top:4%;width:14%;text-align:left;">Purge Stack</div>
-    </div>
 
-    <div class="bottom-right-row">
-      <div class="equation-badge">
-        <div class="eq-text">N₂ + 3H₂ <span class="arrow">⇌</span> 2NH₃</div>
-        <div class="eq-sub">ΔH = −92 kJ/mol</div>
-        <div class="legend-dots">
-          <span class="dot"><span class="swatch n2"></span>N₂</span>
-          <span class="dot"><span class="swatch h2"></span>H₂</span>
-          <span class="dot"><span class="swatch nh3"></span>NH₃</span>
+      <div class="flowsheet-wrap">
+        <canvas id="flowCanvas"></canvas>
+      </div>
+
+      <div id="inspectorBar" class="inspector-bar"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT COLUMN: Technical + Economic KPIs & Process Controls -->
+  <aside class="right-col">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📊 Plant Telemetry &amp; Economic KPIs</div>
+        <span class="mono" id="simClock" style="font-size:11px;color:var(--text-muted);font-weight:700;">⏱️ t = 0.0 min</span>
+      </div>
+
+      <div class="kpi-section-label">⚙️ Process Performance</div>
+      <div class="kpi-grid">
+        <div class="kpi-card emerald">
+          <div class="kpi-label">🧪 Liquid NH₃ Production</div>
+          <div class="kpi-value mono" id="kpiProd">0.0 t/d</div>
+          <div class="kpi-sub mono" id="kpiProdSub">0.0 kmol/h</div>
+        </div>
+        <div class="kpi-card navy">
+          <div class="kpi-label">🔄 N₂ Conversion (Pass / Loop)</div>
+          <div class="kpi-value mono" id="kpiConv">0.0% / 0.0%</div>
+          <div class="kpi-sub mono" id="kpiEq">Eq. Limit: 0.0%</div>
+        </div>
+        <div class="kpi-card gold">
+          <div class="kpi-label">⚡ Specific Energy &amp; Peak T</div>
+          <div class="kpi-value mono" id="kpiEnergy">0.0 GJ/t</div>
+          <div class="kpi-sub mono" id="kpiTemp">Peak Bed: 0 °C</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">🛡️ Catalyst Activity &amp; Inerts</div>
+          <div class="kpi-value mono" id="kpiCat">100.0%</div>
+          <div class="kpi-sub mono" id="kpiInert">Loop Ar: 0.0% | ΔP: 0.0 bar</div>
+        </div>
+      </div>
+
+      <div class="kpi-section-label" style="border-top:1px solid var(--border); padding-top:10px;">💰 Plant Economics (USD)</div>
+      <div class="kpi-grid">
+        <div class="kpi-card profit-pos" id="kpiProfitCard">
+          <div class="kpi-label">💵 Net Operating Profit</div>
+          <div class="kpi-value mono" id="kpiProfit">$0 /d</div>
+          <div class="kpi-sub mono" id="kpiProfitSub">Est. $0.00M / yr (350d)</div>
+        </div>
+        <div class="kpi-card gold">
+          <div class="kpi-label">📉 Unit Cost &amp; Gross Margin</div>
+          <div class="kpi-value mono" id="kpiUnitCost">$0 /t</div>
+          <div class="kpi-sub mono" id="kpiUnitSub">Margin: 0.0% (@ $520/t)</div>
+        </div>
+        <div class="kpi-card emerald">
+          <div class="kpi-label">🏦 Daily NH₃ Revenue</div>
+          <div class="kpi-value mono" id="kpiRev">$0.0k /d</div>
+          <div class="kpi-sub mono" id="kpiRevSub">$0 /h gross sales</div>
+        </div>
+        <div class="kpi-card navy">
+          <div class="kpi-label">🧾 Operating Cost Breakdown</div>
+          <div class="kpi-value mono" id="kpiOpex">$0.0k /d</div>
+          <div class="kpi-sub mono" id="kpiOpexSub">Feed: $0k | Util: $0k</div>
         </div>
       </div>
     </div>
 
-    <div class="eq-track"><div class="eq-dot" id="eqDot" style="left:0%;"></div></div>
-    <div class="eq-labels"><span>Reactants favored</span><span>NH₃ favored</span></div>
-
-    <div class="factory-status idle" id="factoryStatus">Idle</div>
-    <div class="clock-wrap">
-      <div class="clock-label"><span id="clockText">Idle — press RUN to start a 24h shift</span><span id="clockPct">0%</span></div>
-      <div class="clock-bar"><div class="clock-fill" id="clockFill"></div></div>
-    </div>
-  </div>
-
-  <!-- CONTROL PANEL -->
-  <div class="control-panel">
-    <div class="control-panel-title">Control Panel <span class="qmark" data-tip="Adjust pressure, temperature, catalyst, flow, purge, and cooling, then press RUN to simulate a 24-hour production shift.">?</span></div>
-
-    <div class="ctrl-grid">
-      <div class="ctrl-card">
-        <div class="ctrl-label" data-tip="Higher pressure shifts equilibrium toward NH3 since the reaction reduces gas moles from 4 to 2, increasing yield but raising compression cost and equilibration time. Above 450 atm, equipment stress adds an exponentially rising cost surcharge.">Pressure ⓘ</div>
-        <button class="stepper-btn sb-red" data-key="pressure" data-dir="up">▲</button>
-        <div class="value-box"><span id="pressureVal">300</span><span class="unit">Atm</span></div>
-        <button class="stepper-btn sb-green" data-key="pressure" data-dir="down">▼</button>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🎛️ Process Controls</div>
+        <button id="btnDefaultCtrl" class="btn" style="background:#ffffff;color:var(--cit-red);border-color:var(--border-strong);padding:4px 9px;font-size:11px;">↺ Default Setpoints</button>
       </div>
 
-      <div class="ctrl-card">
-        <div class="ctrl-label" data-tip="The exothermic reaction means higher temperature speeds kinetics but lowers equilibrium yield per Le Chatelier's principle. Optimal trade-off is around 400–500°C with a good catalyst. Above 500°C, equipment stress adds an exponentially rising cost surcharge.">Temperature ⓘ</div>
-        <button class="stepper-btn sb-red" data-key="temperature" data-dir="up">▲</button>
-        <div class="value-box"><span id="temperatureVal">200</span><span class="unit">°C</span></div>
-        <button class="stepper-btn sb-lightblue" data-key="temperature" data-dir="down">▼</button>
-      </div>
+      <div class="controls-body">
+        <div class="ctrl-group">
+          <div>
+            <span class="field-label">🧬 Catalyst Type</span>
+            <select id="sel-cat" class="ctrl-select">
+              <option value="fe_std">⚙️ Promoted Fe (K₂O/Al₂O₃)</option>
+              <option value="fe_wustite">🪨 Wustite Fe₁₋ₓO</option>
+              <option value="ru_kaap">💎 Ru/C + Cs (KAAP)</option>
+            </select>
+          </div>
 
-      <div class="ctrl-card cat-card">
-        <div class="ctrl-label" data-tip="Catalyst lowers activation energy for both directions. Better quality raises yield and cuts equilibration time dramatically, at higher variable cost.">Catalyst ⓘ</div>
-        <div class="radio-row active" data-cat="Regular"><span class="radio-circle"></span><span class="cat-name">Regular</span><span class="cat-price">-$0.00/ton</span><span class="cat-temp">Higher Temperature</span></div>
-        <div class="radio-row" data-cat="Improved"><span class="radio-circle"></span><span class="cat-name">Improved</span><span class="cat-price">-$3.52/ton</span><span class="cat-temp">Moderate Temperature</span></div>
-        <div class="radio-row" data-cat="Highest"><span class="radio-circle"></span><span class="cat-name">Highest Quality</span><span class="cat-price">-$10.00/ton</span><span class="cat-temp">Lower Temperature</span></div>
-      </div>
-
-      <div class="ctrl-card">
-        <div class="ctrl-label" data-tip="Flow rate scales total output proportionally. It does not change the equilibrium yield or the time to equilibrate.">Flow Rate ⓘ</div>
-        <button class="stepper-btn sb-magenta" data-key="flow" data-dir="up">▲</button>
-        <div class="value-box"><span id="flowVal">13800</span><span class="unit">m³/hour</span></div>
-        <button class="stepper-btn sb-teal" data-key="flow" data-dir="down">▼</button>
-      </div>
-
-      <div class="ctrl-card">
-        <div class="ctrl-label" data-tip="Purge rate vents inert gases to prevent buildup. Higher purge wastes unreacted gas, raising variable cost.">Purge ⓘ</div>
-        <button class="stepper-btn sb-darkteal" data-key="purge" data-dir="up">▲</button>
-        <div class="value-box"><span id="purgeVal">10</span><span class="unit">%</span></div>
-        <button class="stepper-btn sb-lightteal" data-key="purge" data-dir="down">▼</button>
-      </div>
-
-      <div class="ctrl-card">
-        <div class="ctrl-label" data-tip="Colder cooling condenses more NH3 out of the loop, raising output, but increases refrigeration cost.">Cooling ⓘ</div>
-        <button class="stepper-btn sb-lightblue" data-key="cooling" data-dir="up">▲</button>
-        <div class="value-box"><span id="coolingVal">-100</span><span class="unit">°C</span></div>
-        <button class="stepper-btn sb-darkblue" data-key="cooling" data-dir="down">▼</button>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>🗜️ Synthesis Pressure (P)</label><span class="val" id="v-P">200 bar</span></div>
+            <input type="range" id="s-P" min="40" max="350" step="5" value="200" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>🔥 Reactor Inlet Temperature (T_in)</label><span class="val" id="v-Tin">400 °C</span></div>
+            <input type="range" id="s-Tin" min="250" max="530" step="5" value="400" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>🌊 Fresh Makeup Feed Flow</label><span class="val" id="v-F">500 kmol/h</span></div>
+            <input type="range" id="s-F" min="150" max="1400" step="25" value="500" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>⚖️ H₂ : N₂ Feed Molar Ratio</label><span class="val" id="v-ratio">3.00 : 1</span></div>
+            <input type="range" id="s-ratio" min="1.5" max="4.5" step="0.05" value="3.0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>❄️ Condenser Flash Temp (T_cond)</label><span class="val" id="v-Tcond">-10 °C</span></div>
+            <input type="range" id="s-Tcond" min="-35" max="30" step="1" value="-10" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>💨 Purge Bleed Ratio</label><span class="val" id="v-purge">2.0 %</span></div>
+            <input type="range" id="s-purge" min="0.0" max="12.0" step="0.2" value="2.0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><label>🌫️ Feed Argon Inert Fraction</label><span class="val" id="v-inert">0.80 %</span></div>
+            <input type="range" id="s-inert" min="0" max="3.0" step="0.1" value="0.8" />
+          </div>
+        </div>
       </div>
     </div>
-
-    <div class="ctrl-buttons">
-      <button class="btn-reset-style" id="resetBtn">Reset Values</button>
-      <button class="btn-run-style" id="runBtn">RUN</button>
-      <button class="btn-results-style" id="resultsBtn">See Results</button>
-    </div>
-    <div class="kbd-hint">Press <kbd>Enter</kbd> to Run &nbsp;•&nbsp; Press <kbd>R</kbd> to Reset</div>
-  </div>
-
-  <!-- OUTPUT MONITOR -->
-  <div class="output-col">
-    <div class="output-panel">
-      <div class="output-panel-title">OUTPUT MONITOR</div>
-
-      <div class="op-row" data-tip="Percentage converted at equilibrium, set by temperature, pressure, and catalyst.">
-        <span class="op-label">NH₃ Yield</span>
-        <div class="op-value-wrap"><div class="op-value" id="outYield">0</div><span class="op-unit">%</span></div>
-      </div>
-      <div class="op-row" data-tip="Minutes to reach equilibrium. Must be below 1440 (24h) to produce any output.">
-        <span class="op-label">Time to Equilibrate</span>
-        <div class="op-value-wrap"><div class="op-value" id="outTime">0</div><span class="op-unit">Min</span></div>
-      </div>
-      <div class="op-row" data-tip="Tons collected over a 24-hour shift, depending on yield, flow, cooling, and fraction of shift spent at equilibrium.">
-        <span class="op-label">Total Output</span>
-        <div class="op-value-wrap"><div class="op-value" id="outTotal">0</div><span class="op-unit">Tons/Day</span></div>
-      </div>
-
-      <div class="gauge-wrap">
-        <div class="gauge-label" data-tip="Fuel gauge showing Total Output relative to a 300 ton/day scale. Green above 60%, amber 20–60%, red below 20%.">Output Gauge (0–300 t/day) ⓘ</div>
-        <div class="gauge-track"><div class="gauge-fill" id="gaugeFill"></div></div>
-        <div class="gauge-marks"><span>0</span><span>150</span><span>300</span></div>
-      </div>
-
-      <div class="op-row" data-tip="Feed gas, compression, heating, cooling, catalyst, and purge losses, per ton. Rises exponentially once Temperature exceeds 500°C and/or Pressure exceeds 450 atm, reflecting added equipment stress at extreme conditions.">
-        <span class="op-label">Variable Costs</span>
-        <div class="op-value-wrap"><div class="op-value" id="outVarCost">$0</div><span class="op-unit">/Ton</span></div>
-      </div>
-      <div class="op-row" data-tip="Plant overhead, always $12,000 per day regardless of output.">
-        <span class="op-label">Fixed Costs</span>
-        <div class="op-value-wrap"><div class="op-value">$12,000</div><span class="op-unit">/Day</span></div>
-      </div>
-      <div class="op-row" data-tip="Total Cost = Variable Cost + Fixed Cost, in dollars for the day.">
-        <span class="op-label">Total Cost</span>
-        <div class="op-value-wrap"><div class="op-value" id="outTotalCost">$0</div><span class="op-unit">/Day</span></div>
-      </div>
-      <div class="op-row" data-tip="Revenue from selling the ammonia produced: Market Price ($366/ton, fixed) × Total Output.">
-        <span class="op-label">Revenue</span>
-        <div class="op-value-wrap"><div class="op-value" id="outRevenue">$0</div><span class="op-unit">/Day</span></div>
-      </div>
-    </div>
-
-    <div class="profit-panel">
-      <span class="profit-label">Net Profit</span>
-      <div class="profit-value" id="outProfit">$0</div>
-      <span class="profit-unit">/Day</span>
-    </div>
-    <div class="profit-banner" id="profitBanner"></div>
-  </div>
-
+  </aside>
 </main>
 
-<div class="secondary-wrap">
-  <div class="dark-panel">
-    <h2>📘 Learning Notes</h2>
-    <p><strong>Le Chatelier's Principle:</strong> The Haber-Bosch reaction (N₂ + 3H₂ ⇌ 2NH₃) converts 4 moles of gas into 2, so <strong>increasing pressure</strong> shifts equilibrium toward NH₃, raising yield. It's also exothermic (ΔH = −92 kJ/mol), so <strong>increasing temperature</strong> shifts equilibrium back toward reactants, lowering yield — even though it speeds up how fast equilibrium is reached. This is the central industrial trade-off: hot enough to react quickly, cool enough to convert well. Catalysts don't shift equilibrium at all — they only get you there faster, which is why they mainly affect <code>time to equilibrate</code>, not <code>yield</code> as strongly.</p>
-    <p><strong>Economics:</strong> <code>Revenue = Market Price ($366/ton, fixed) × Total Output</code>. <code>Total Cost = Variable Cost + Fixed Cost</code>, both in dollars for the day — Variable Cost here is the per-ton rate shown above multiplied by Total Output, and Fixed Cost (12,000/day) never changes regardless of output. <code>Net Profit = Revenue − Total Cost</code>. The more tons you make, the more that fixed overhead gets spread out, so the plant is profitable whenever Revenue exceeds Total Cost. Push conditions too far (too hot, too little residence time) and <code>Output → 0</code>, which is an automatic Shutdown: Revenue drops to $0, but Total Cost doesn't — the plant still incurs its per-ton variable cost rate plus the full Fixed Cost, so the loss equals Total Cost itself.</p>
+<footer class="cit-footer">
+  <div>
+    <strong>Calvin Institute of Technology</strong> • Chemical &amp; Food Processing (CFP) •
+    Menara Calvin Lt. 8, RMCI, Kemayoran, Jakarta Pusat 10610
   </div>
-</div>
-
-<!-- RESULTS MODAL -->
-<div class="modal-overlay" id="resultsModal">
-  <div class="modal-box" id="resultsModalBox">
-    <div class="modal-header">
-      <h2>📊 Run History</h2>
-      <div style="display:flex;gap:8px;">
-        <button class="btn-danger" id="clearResultsBtn">🗑 Clear</button>
-        <button class="btn-secondary" id="closeResultsBtn">✕ Close</button>
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table id="resultsTable">
-        <thead>
-          <tr>
-            <th>#</th><th>P (atm)</th><th>T (°C)</th><th>Catalyst</th><th>Flow</th><th>Purge</th><th>Cool (°C)</th>
-            <th>Yield %</th><th>t_eq (min)</th><th>Output (t/d)</th><th>Var Cost</th><th>Total Cost</th><th>Net Profit</th><th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="resultsBody">
-          <tr><td colspan="14" style="text-align:center;color:var(--muted);">No runs yet.</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <div>
+    <a href="https://calvin.ac.id" target="_blank" rel="noopener">calvin.ac.id</a> •
+    Reformed Liberal Arts &amp; STEM Education
   </div>
-</div>
+</footer>
 
 <script>
-(function(){
+(() => {
   "use strict";
 
-  // ---------- STATE ----------
-  const defaults = { pressure:300, temperature:200, catalyst:'Regular', flow:13800, purge:10, cooling:-100 };
-  let state = Object.assign({}, defaults);
-  let runHistory = [];
-  let isRunning = false;
+  // =========================================================================
+  // 1. REAL THERMODYNAMICS, KINETICS & ECONOMIC CONSTANTS
+  // =========================================================================
+  const R_GAS = 8.314462618; // J/(mol*K)
+  const ATM_PER_BAR = 1 / 1.01325;
 
-  const CTRL_CFG = {
-    pressure:    { min:150,  max:600,   step:50 },
-    temperature: { min:200,  max:700,   step:25 },
-    flow:        { min:1000, max:20000, step:50 },
-    purge:       { min:5,    max:30,    step:5  },
-    cooling:     { min:-180, max:-30,   step:10 }
+  const ECON = {
+    nh3PricePerTon: 520,   // $/t NH3
+    h2CostPerTon:   1600,  // $/t H2 ($1.60/kg SMR hydrogen)
+    n2CostPerTon:   35,    // $/t N2 (cryogenic ASU)
+    elecCostPerKWh: 0.075, // $/kWh industrial power
+    baseFixedPerDay: 3500  // $/day labor, maintenance & base plant overhead
   };
 
-  const CAT_K = {
-    Regular:  { kcat:1.000, krate:1.000, costAdd:0.00 },
-    Improved: { kcat:1.198, krate:7.966, costAdd:3.52 },
-    Highest:  { kcat:1.500, krate:184.80, costAdd:10.00 }
+  const SPECIES = {
+    N2:  { Tc: 126.20, Pc: 33.98,  omega:  0.037, Mw: 28.014 },
+    H2:  { Tc:  33.19, Pc: 13.13,  omega: -0.216, Mw:  2.016 },
+    NH3: { Tc: 405.40, Pc: 113.53, omega:  0.253, Mw: 17.031 },
+    Ar:  { Tc: 150.86, Pc: 48.98,  omega: -0.002, Mw: 39.948 }
   };
 
-  // ---------- CORE MODEL (unchanged, verified formulas) ----------
-  function computeModel(P, T_C, catalyst, Flow, Purge, Cool){
-    const T_K = T_C + 273.15;
-    const cat = CAT_K[catalyst];
+  function cpSpecies(sp, T) {
+    const t = Math.max(220, Math.min(1200, T));
+    if (sp === "N2")  return 28.90 - 0.001571 * t + 8.081e-6 * t * t - 2.873e-9 * t * t * t;
+    if (sp === "H2")  return 27.14 + 0.009274 * t - 1.381e-5 * t * t + 7.645e-9 * t * t * t;
+    if (sp === "NH3") return 27.31 + 0.02383  * t + 1.707e-5 * t * t - 1.185e-8 * t * t * t;
+    return 20.786;
+  }
 
-    let X_eq = 4.27 * Math.pow(P/300, 0.61) * Math.exp(-7.2 * (T_K/723.15 - 1)) * cat.kcat;
-    let t_eq = 5.78 * Math.pow(P/300, 0.80) * Math.exp(28500 * (1/T_K - 1/723.15)) / cat.krate;
+  function deltaHrxn(T) {
+    const c0 = 2 * 27.31 - 28.90 - 3 * 27.14;
+    const c1 = 2 * 0.02383 - (-0.001571) - 3 * 0.009274;
+    const c2 = 2 * 1.707e-5 - 8.081e-6 - 3 * (-1.381e-5);
+    const c3 = 2 * (-1.185e-8) - (-2.873e-9) - 3 * 7.645e-9;
+    const T0 = 298.15;
+    const intT  = c0 * T  + 0.5 * c1 * T * T   + (c2 / 3) * T * T * T   + 0.25 * c3 * T * T * T * T;
+    const intT0 = c0 * T0 + 0.5 * c1 * T0 * T0 + (c2 / 3) * T0 * T0 * T0 + 0.25 * c3 * T0 * T0 * T0 * T0;
+    return -92220 + (intT - intT0);
+  }
 
-    const f_eff = Math.max(0, (1440 - t_eq) / 1440);
-    const flow_factor = Flow / 13800;
-    const cooling_delta = (Math.abs(Cool) - 100) / 10;
-    const cooling_factor = 1 + 0.034 * cooling_delta;
+  function gillespieBeattieKa(T) {
+    const t = Math.max(250, T);
+    const log10Ka =
+      -2.691122 * Math.log10(t)
+      - 5.519265e-5 * t
+      + 1.848863e-7 * t * t
+      + 2001.6 / t
+      + 2.6899;
+    return Math.pow(10, log10Ka);
+  }
 
-    let Output;
-    if (t_eq >= 1440) {
-      Output = 0;
+  function pengRobinsonPhi(sp, T, P_bar) {
+    const { Tc, Pc, omega } = SPECIES[sp];
+    const P_pa = P_bar * 1e5;
+    const Pc_pa = Pc * 1e5;
+    const Tr = T / Tc;
+    const kappa = 0.37464 + 1.54226 * omega - 0.26992 * omega * omega;
+    const sqrtTr = Math.sqrt(Math.max(0.05, Tr));
+    const alpha = Math.max(0.02, Math.pow(1 + kappa * (1 - sqrtTr), 2));
+    const a = 0.45724 * (R_GAS * R_GAS * Tc * Tc / Pc_pa) * alpha;
+    const b = 0.07780 * (R_GAS * Tc / Pc_pa);
+    const A = (a * P_pa) / (R_GAS * R_GAS * T * T);
+    const B = (b * P_pa) / (R_GAS * T);
+
+    const c2 = -(1 - B);
+    const c1 = A - 3 * B * B - 2 * B;
+    const c0 = -(A * B - B * B - B * B * B);
+
+    const Q = (c2 * c2 - 3 * c1) / 9;
+    const R = (2 * c2 * c2 * c2 - 9 * c2 * c1 + 27 * c0) / 54;
+    const disc = R * R - Q * Q * Q;
+    let Z;
+    if (disc >= 0) {
+      const s = Math.sqrt(disc);
+      Z = Math.cbrt(-R + s) + Math.cbrt(-R - s) - c2 / 3;
     } else {
-      Output = Math.round(X_eq * 32.70 * flow_factor * cooling_factor * f_eff);
-      if (Output < 0) Output = 0;
+      const theta = Math.acos(Math.max(-1, Math.min(1, R / Math.sqrt(Q * Q * Q))));
+      const r0 = -2 * Math.sqrt(Q) * Math.cos(theta / 3) - c2 / 3;
+      const r1 = -2 * Math.sqrt(Q) * Math.cos((theta + 2 * Math.PI) / 3) - c2 / 3;
+      const r2 = -2 * Math.sqrt(Q) * Math.cos((theta - 2 * Math.PI) / 3) - c2 / 3;
+      Z = Math.max(r0, r1, r2);
+    }
+    Z = Math.max(B + 1e-4, Z);
+
+    const sqrt2 = Math.SQRT2;
+    const ratio = (Z + (1 + sqrt2) * B) / Math.max(1e-6, Z + (1 - sqrt2) * B);
+    const lnPhi = (Z - 1) - Math.log(Math.max(1e-6, Z - B)) - (A / (2 * sqrt2 * B)) * Math.log(Math.max(1e-6, ratio));
+    return { phi: Math.exp(Math.max(-3, Math.min(3, lnPhi))), Z };
+  }
+
+  function getFugacities(T, P_bar, useRealGas) {
+    if (!useRealGas) {
+      return {
+        N2:  { phi: 1, Z: 1 },
+        H2:  { phi: 1, Z: 1 },
+        NH3: { phi: 1, Z: 1 },
+        Ar:  { phi: 1, Z: 1 }
+      };
+    }
+    return {
+      N2:  pengRobinsonPhi("N2", T, P_bar),
+      H2:  pengRobinsonPhi("H2", T, P_bar),
+      NH3: pengRobinsonPhi("NH3", T, P_bar),
+      Ar:  pengRobinsonPhi("Ar", T, P_bar)
+    };
+  }
+
+  function nh3VaporPressureBar(T) {
+    const Tc = Math.max(195, Math.min(404, T));
+    const logP = 4.86886 - 1113.928 / (Tc - 10.409);
+    return Math.pow(10, logP);
+  }
+
+  function solveEquilibriumConversion(T, P_bar, yIn, useRealGas) {
+    if (yIn.N2 <= 1e-9 || yIn.H2 <= 1e-9) return 0;
+    const Ka = gillespieBeattieKa(T);
+    const fug = getFugacities(T, P_bar, useRealGas);
+    const Patm = P_bar * ATM_PER_BAR;
+
+    const maxExtent = Math.min(yIn.N2, yIn.H2 / 3) * 0.9999;
+    const minExtent = -yIn.NH3 / 2 * 0.9999;
+
+    function residual(xi) {
+      const nTot = 1 - 2 * xi;
+      const yN2  = Math.max(1e-12, (yIn.N2 - xi) / nTot);
+      const yH2  = Math.max(1e-12, (yIn.H2 - 3 * xi) / nTot);
+      const yNH3 = Math.max(1e-12, (yIn.NH3 + 2 * xi) / nTot);
+      const aN2  = fug.N2.phi * yN2 * Patm;
+      const aH2  = fug.H2.phi * yH2 * Patm;
+      const aNH3 = fug.NH3.phi * yNH3 * Patm;
+      const Q = aNH3 / (Math.sqrt(aN2) * Math.pow(aH2, 1.5));
+      return Q - Ka;
     }
 
-    let varCost = 205.80;
-    varCost += (P - 300) / 50 * 0.50;
-    varCost += cat.costAdd;
-    varCost += (Purge - 10) * 1.40;
-    varCost += (Math.abs(Cool) - 100) * 0.50;
-
-    // Extreme-condition surcharge: equipment stress rises sharply once
-    // temperature pushes past 500C and/or pressure past 450 atm. Each
-    // condition contributes its own exponential term, and they stack
-    // independently if both thresholds are exceeded at once.
-    const tempExcess = Math.max(0, T_C - 500);
-    const pressureExcess = Math.max(0, P - 450);
-    const tempSurcharge = tempExcess > 0 ? 0.5 * (Math.exp(0.025 * tempExcess) - 1) : 0;
-    const pressureSurcharge = pressureExcess > 0 ? 0.5 * (Math.exp(0.03 * pressureExcess) - 1) : 0;
-    varCost += tempSurcharge + pressureSurcharge;
-
-    const fixedCost = 12000;
-    const marketPrice = 366;
-    let totalCostPerTon, netProfit, revenue, totalVarCost, totalCostDollars;
-    if (Output === 0) {
-      totalCostPerTon = null;
-      revenue = 0;
-      totalVarCost = 0;
-      // Shutdown floor: even with zero output, the plant still bleeds its
-      // per-ton variable cost rate plus the full fixed cost for the day.
-      totalCostDollars = varCost + fixedCost;
-    } else {
-      totalCostPerTon = varCost + (fixedCost / Output);
-      revenue = marketPrice * Output;
-      totalVarCost = varCost * Output;
-      totalCostDollars = totalVarCost + fixedCost;
+    let lo = minExtent, hi = maxExtent;
+    for (let i = 0; i < 42; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (residual(mid) > 0) hi = mid; else lo = mid;
     }
-    // Net Profit = Revenue - (Variable Cost + Fixed Cost)
-    netProfit = revenue - totalCostDollars;
-
-    let status;
-    if (Output === 0) status = 'shutdown';
-    else if (netProfit > 20000) status = 'excellent';
-    else if (netProfit > 10000) status = 'good';
-    else if (netProfit > 0) status = 'marginal';
-    else status = 'loss';
-
-    return { X_eq, t_eq, Output, varCost, fixedCost, marketPrice, totalCostPerTon, revenue, totalVarCost, totalCostDollars, netProfit, status, f_eff, flow_factor, cooling_factor, tempSurcharge, pressureSurcharge };
+    return Math.max(0, Math.min(1, (0.5 * (lo + hi)) / yIn.N2));
   }
 
-  // ---------- DOM REFS ----------
-  const el = id => document.getElementById(id);
-  const pressureVal = el('pressureVal'), temperatureVal = el('temperatureVal'),
-        flowVal = el('flowVal'), purgeVal = el('purgeVal'), coolingVal = el('coolingVal');
-  const radioRows = document.querySelectorAll('.radio-row');
-  const eqDot = el('eqDot');
-  const runBtn = el('runBtn'), resetBtn = el('resetBtn'), resultsBtn = el('resultsBtn');
-  const clockFill = el('clockFill'), clockText = el('clockText'), clockPct = el('clockPct');
-  const hourNum = el('hourNum'), factoryStatus = el('factoryStatus');
-  const fanL = el('fanL'), fanR = el('fanR'), flameEl = el('flameEl');
-  const tankN2 = el('tankN2'), tankH2 = el('tankH2'), pipeN2 = el('pipeN2'), pipeH2 = el('pipeH2');
-  const purgeStack = el('purgeStack'), plantDiagram = el('plantDiagram');
-  const allPipes = document.querySelectorAll('.pd-el.pipe');
-  const tankFill = el('tankFill');
-  const gaugeFill = el('gaugeFill');
-  const profitBanner = el('profitBanner');
-  const resultsModal = el('resultsModal'), resultsBody = el('resultsBody');
-
-  // ---------- FORMATTERS ----------
-  const fmtMoney = n => '$' + n.toLocaleString('en-US', {maximumFractionDigits:0});
-  const fmtMoney2 = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-
-  // ---------- UI SYNC ----------
-  function syncLabels(){
-    pressureVal.textContent = state.pressure;
-    temperatureVal.textContent = state.temperature;
-    flowVal.textContent = state.flow;
-    purgeVal.textContent = state.purge;
-    coolingVal.textContent = state.cooling;
-    radioRows.forEach(r => r.classList.toggle('active', r.dataset.cat === state.catalyst));
-  }
-
-  function updateLiveEquilibrium(){
-    const r = computeModel(state.pressure, state.temperature, state.catalyst, state.flow, state.purge, state.cooling);
-    const pct = Math.max(0, Math.min(100, (r.X_eq / 15) * 100));
-    eqDot.style.left = pct + '%';
-  }
-
-  function liveGaugePct(){
-    const r = computeModel(state.pressure, state.temperature, state.catalyst, state.flow, state.purge, state.cooling);
-    return Math.max(0, Math.min(100, (r.Output / 300) * 100));
-  }
-
-  function refreshLiveViews(){
-    syncLabels();
-    updateLiveEquilibrium();
-  }
-
-  // ---------- CONTROL EVENTS (stepper buttons) ----------
-  document.querySelectorAll('.stepper-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (isRunning) return;
-      const key = btn.dataset.key;
-      const dir = btn.dataset.dir === 'up' ? 1 : -1;
-      const cfg = CTRL_CFG[key];
-      let v = state[key] + dir * cfg.step;
-      v = Math.max(cfg.min, Math.min(cfg.max, v));
-      state[key] = v;
-      refreshLiveViews();
-    });
-  });
-
-  radioRows.forEach(row => {
-    row.addEventListener('click', () => {
-      if (isRunning) return;
-      state.catalyst = row.dataset.cat;
-      refreshLiveViews();
-    });
-  });
-
-  // ---------- PLANT DIAGRAM ANIMATION ----------
-  let flameInterval = null;
-
-  function setFanSpin(on){
-    fanL.classList.toggle('spin', on);
-    fanR.classList.toggle('spin', on);
-  }
-
-  function setTanksActive(on){
-    tankN2.classList.toggle('active', on);
-    tankH2.classList.toggle('active', on);
-    purgeStack.classList.toggle('purge-active', on);
-    allPipes.forEach(p => p.classList.toggle('flow', on));
-  }
-
-  let puffInterval = null;
-  function spawnPurgePuff(){
-    const stackRect = purgeStack.getBoundingClientRect();
-    const diagramRect = plantDiagram.getBoundingClientRect();
-    const puff = document.createElement('div');
-    puff.className = 'purge-puff';
-    const size = 8 + Math.random()*6;
-    puff.style.width = size + 'px';
-    puff.style.height = size + 'px';
-    puff.style.left = (stackRect.left - diagramRect.left + stackRect.width/2 - size/2 + (Math.random()*10-5)) + 'px';
-    puff.style.top = (stackRect.top - diagramRect.top - 2) + 'px';
-    puff.style.setProperty('--puffx', (Math.random()*24 - 12) + 'px');
-    plantDiagram.appendChild(puff);
-    setTimeout(() => puff.remove(), 1150);
-  }
-
-  function setPurgePuffing(on){
-    if (puffInterval) { clearInterval(puffInterval); puffInterval = null; }
-    if (!on) return;
-    // higher purge rate -> more frequent venting puffs
-    const interval = Math.max(180, 800 - (state.purge - 5) * 24);
-    puffInterval = setInterval(spawnPurgePuff, interval);
-    spawnPurgePuff();
-  }
-
-  function flicker(on){
-    if (flameInterval) clearInterval(flameInterval);
-    if (!on){
-      flameEl.style.opacity = 1;
-      flameEl.style.transform = 'scale(1)';
-      return;
+  // =========================================================================
+  // 2. CATALYST KINETICS & PFR SOLVER
+  // =========================================================================
+  const CATALYSTS = {
+    fe_std: {
+      name: "Promoted Fe (K₂O/Al₂O₃)",
+      k0: 8.849e14,
+      Ea: 170560,
+      alpha: 0.5,
+      fBase: 4.75,
+      sinterT: 545,
+      h2Inhib: 0,
+      catCostDay: 300
+    },
+    fe_wustite: {
+      name: "Wustite Fe₁₋ₓO",
+      k0: 4.20e14,
+      Ea: 158000,
+      alpha: 0.52,
+      fBase: 6.2,
+      sinterT: 535,
+      h2Inhib: 0,
+      catCostDay: 450
+    },
+    ru_kaap: {
+      name: "Ru/C + Cs (KAAP)",
+      k0: 1.95e11,
+      Ea: 114000,
+      alpha: 0.55,
+      fBase: 4.2,
+      sinterT: 500,
+      h2Inhib: 0.012,
+      catCostDay: 1150
     }
-    const tempFrac = Math.min(1, Math.max(0, (state.temperature-200)/500));
-    flameInterval = setInterval(() => {
-      const scale = 0.85 + Math.random()*0.35 + tempFrac*0.15;
-      const opacity = 0.75 + Math.random()*0.25;
-      flameEl.style.transform = `scale(${scale})`;
-      flameEl.style.opacity = opacity;
-    }, 110);
+  };
+
+  function reactionRateNH3(T, P_bar, y, catKey, catHealth, dp_mm, useRealGas, useDiff) {
+    const cat = CATALYSTS[catKey];
+    const fug = getFugacities(T, P_bar, useRealGas);
+    const Patm = P_bar * ATM_PER_BAR;
+    const Ka = gillespieBeattieKa(T);
+
+    const aN2  = fug.N2.phi  * Math.max(1e-7, y.N2)  * Patm;
+    const aH2  = fug.H2.phi  * Math.max(1e-7, y.H2)  * Patm;
+    const aNH3 = fug.NH3.phi * Math.max(0.0025, y.NH3) * Patm;
+
+    const k = cat.k0 * Math.exp(-cat.Ea / (R_GAS * T));
+    const termRatio = (aH2 * aH2 * aH2) / (aNH3 * aNH3);
+    const forward = Ka * Ka * aN2 * Math.pow(termRatio, cat.alpha);
+    const reverse = Math.pow(1 / termRatio, 1 - cat.alpha);
+    const inhib = 1 + cat.h2Inhib * Math.pow(aH2, 0.5);
+
+    const rIntrinsic = (2 * cat.fBase * catHealth * k * (forward - reverse)) / inhib;
+
+    let eta = 1.0;
+    if (useDiff) {
+      const phiT = (dp_mm / 3.0) * 0.65 * Math.exp(0.0055 * (T - 673.15));
+      eta = Math.min(1.0, (1 / Math.max(0.15, phiT)) * (1 / Math.tanh(Math.max(0.15, phiT)) - 1 / Math.max(0.15, phiT)) * 3.0);
+      eta = Math.max(0.18, Math.min(0.98, eta));
+    }
+
+    return { r: rIntrinsic * eta, rIntrinsic, eta, Ka, k, fug };
   }
 
-  // ---------- RUN ANIMATION ----------
-  function startAnimation(onDone){
-    isRunning = true;
-    runBtn.disabled = true;
-    runBtn.textContent = '⏳ Running...';
-    factoryStatus.classList.remove('idle');
-    factoryStatus.textContent = 'The Factory is running, please wait!';
-    clockText.textContent = 'Simulating 24-hour shift...';
-    setFanSpin(true);
-    setTanksActive(true);
-    setPurgePuffing(true);
-    flicker(true);
-    tankFill.style.height = '0%';
+  function solveReactorPFR(inletFlow, Tin_C, P_bar, state) {
+    const Vtot = state.Vcat;
+    const Nsteps = 60;
+    const dV = Vtot / Nsteps;
+    const dp_m = state.dp / 1000;
+    const bedVoid = 0.45;
+    const bedArea = 1.1;
+    const dz = (Vtot / bedArea) / Nsteps;
 
-    const totalMs = 5000;
-    const startTime = performance.now();
-    const targetPct = liveGaugePct();
+    let F = { ...inletFlow };
+    let T = Tin_C + 273.15;
+    let P = P_bar;
+    let dP_total = 0;
 
-    function frame(now){
-      const elapsed = now - startTime;
-      const frac = Math.min(1, elapsed / totalMs);
-      clockFill.style.width = (frac*100).toFixed(1) + '%';
-      clockPct.textContent = Math.round(frac*100) + '%';
-      const hoursSim = Math.round(frac*24);
-      hourNum.textContent = hoursSim;
-      clockText.textContent = `Simulating 24-hour shift... (hour ${hoursSim}/24)`;
-      tankFill.style.height = (targetPct * frac) + '%';
+    const F_N2_in = Math.max(1e-6, F.N2);
+    const quenchIdx1 = Math.floor(Nsteps * 0.33);
+    const quenchIdx2 = Math.floor(Nsteps * 0.66);
+    const coolFrac = state.cool / 100;
 
-      if (frac < 1) {
-        requestAnimationFrame(frame);
-      } else {
-        finishAnimation(onDone);
+    let peakT_C = Tin_C;
+
+    function deriv(Fcur, Tcur, Pcur) {
+      const Ftot = Math.max(1e-6, Fcur.N2 + Fcur.H2 + Fcur.NH3 + Fcur.Ar);
+      const y = {
+        N2:  Fcur.N2  / Ftot,
+        H2:  Fcur.H2  / Ftot,
+        NH3: Fcur.NH3 / Ftot,
+        Ar:  Fcur.Ar  / Ftot
+      };
+      const kin = reactionRateNH3(Tcur, Pcur, y, state.cat, state.catHealth, state.dp, state.realGas, state.diff);
+      const rNH3 = kin.r;
+
+      const dFN2  = -0.5 * rNH3;
+      const dFH2  = -1.5 * rNH3;
+      const dFNH3 = +1.0 * rNH3;
+
+      const CpFlow =
+        Fcur.N2  * 1000 * cpSpecies("N2",  Tcur) +
+        Fcur.H2  * 1000 * cpSpecies("H2",  Tcur) +
+        Fcur.NH3 * 1000 * cpSpecies("NH3", Tcur) +
+        Fcur.Ar  * 1000 * cpSpecies("Ar",  Tcur);
+
+      const qRxn = (-deltaHrxn(Tcur)) * 0.5 * rNH3 * 1000;
+      const dTdV = qRxn / Math.max(1e5, CpFlow);
+      return { dFN2, dFH2, dFNH3, dTdV };
+    }
+
+    for (let i = 0; i <= Nsteps; i++) {
+      const Ftot = Math.max(1e-6, F.N2 + F.H2 + F.NH3 + F.Ar);
+      const y = { N2: F.N2 / Ftot, H2: F.H2 / Ftot, NH3: F.NH3 / Ftot, Ar: F.Ar / Ftot };
+      const T_C = T - 273.15;
+      if (T_C > peakT_C) peakT_C = T_C;
+
+      if (i === Nsteps) break;
+
+      if (i === quenchIdx1 || i === quenchIdx2) {
+        const Ttarget = (Tin_C + 273.15) + 15;
+        const drop = (T - Ttarget) * (0.35 + 0.55 * coolFrac);
+        if (drop > 0) T -= drop;
       }
+
+      const k1 = deriv(F, T, P);
+      const Fmid = {
+        N2:  Math.max(1e-5, F.N2  + 0.5 * dV * k1.dFN2),
+        H2:  Math.max(1e-5, F.H2  + 0.5 * dV * k1.dFH2),
+        NH3: Math.max(0,    F.NH3 + 0.5 * dV * k1.dFNH3),
+        Ar:  F.Ar
+      };
+      const Tmid = Math.max(300, Math.min(1150, T + 0.5 * dV * k1.dTdV));
+      const k2 = deriv(Fmid, Tmid, P);
+
+      F.N2  = Math.max(1e-5, F.N2  + dV * k2.dFN2);
+      F.H2  = Math.max(1e-5, F.H2  + dV * k2.dFH2);
+      F.NH3 = Math.max(0,    F.NH3 + dV * k2.dFNH3);
+      T     = Math.max(300, Math.min(1150, T + dV * k2.dTdV));
+
+      const avgMw = (y.N2 * 28.014 + y.H2 * 2.016 + y.NH3 * 17.031 + y.Ar * 39.948) / 1000;
+      const rho = (P * 1e5 * avgMw) / (R_GAS * T);
+      const mDot = (Ftot * 1000 / 3600) * avgMw;
+      const uSup = mDot / (rho * bedArea);
+      const mu = 2.8e-5;
+      const ergunV = (150 * Math.pow(1 - bedVoid, 2) / Math.pow(bedVoid, 3)) * (mu * uSup / (dp_m * dp_m));
+      const ergunI = (1.75 * (1 - bedVoid) / Math.pow(bedVoid, 3)) * (rho * uSup * uSup / dp_m);
+      const dP_step = ((ergunV + ergunI) * dz) / 1e5;
+      dP_total += dP_step;
+      P = Math.max(10, P - dP_step);
+    }
+
+    return {
+      Fout: F,
+      Tout_C: T - 273.15,
+      Pout_bar: P,
+      dP_bar: dP_total,
+      peakT_C,
+      X_pass: Math.max(0, (F_N2_in - F.N2) / F_N2_in)
+    };
+  }
+
+  // =========================================================================
+  // 3. PLANT STATE, DYNAMIC RECYCLE LOOP & REAL-TIME ECONOMICS
+  // =========================================================================
+  const DEFAULTS = {
+    P: 200,
+    Tin: 400,
+    Fmakeup: 500,
+    ratio: 3.0,
+    inertPct: 0.8,
+    cat: "fe_std",
+    Tcond: -10,
+    purgePct: 2.0
+  };
+
+  const state = {
+    ...DEFAULTS,
+    Vcat: 6.0,
+    dp: 3.0,
+    cool: 55,
+    realGas: true,
+    diff: true,
+    running: false, // Default to Pause when first loaded
+    speed: 1,
+    simMin: 0,
+    catHealth: 1.0,
+    selectedUnit: "reactor",
+    recycle: { N2: 340, H2: 1020, NH3: 32, Ar: 45 },
+    lastResult: null
+  };
+
+  function getFreshMakeup() {
+    const inertFrac = state.inertPct / 100;
+    const reactFlow = state.Fmakeup * (1 - inertFrac);
+    const N2 = reactFlow / (1 + state.ratio);
+    const H2 = reactFlow - N2;
+    const Ar = state.Fmakeup * inertFrac;
+    return { N2, H2, NH3: 0, Ar };
+  }
+
+  function stepPlant(dtMin) {
+    const fresh = getFreshMakeup();
+    const mix = {
+      N2:  fresh.N2  + state.recycle.N2,
+      H2:  fresh.H2  + state.recycle.H2,
+      NH3: fresh.NH3 + state.recycle.NH3,
+      Ar:  fresh.Ar  + state.recycle.Ar
+    };
+    const FmixTot = mix.N2 + mix.H2 + mix.NH3 + mix.Ar;
+    const yMix = {
+      N2:  mix.N2  / FmixTot,
+      H2:  mix.H2  / FmixTot,
+      NH3: mix.NH3 / FmixTot,
+      Ar:  mix.Ar  / FmixTot
+    };
+
+    const pfr = solveReactorPFR(mix, state.Tin, state.P, state);
+
+    const cat = CATALYSTS[state.cat];
+    if (pfr.peakT_C > cat.sinterT) {
+      state.catHealth = Math.max(0.15, state.catHealth - dtMin * 0.0005 * (pfr.peakT_C - cat.sinterT));
+    }
+
+    const Tcond_K = state.Tcond + 273.15;
+    const Psat = nh3VaporPressureBar(Tcond_K);
+    const Pcond = Math.max(12, pfr.Pout_bar - 1.2);
+    const yNH3_vap_eq = Math.min(0.95, Psat / Pcond);
+
+    const F_nonCond = pfr.Fout.N2 + pfr.Fout.H2 + pfr.Fout.Ar;
+    const F_NH3_vap_eq = F_nonCond * (yNH3_vap_eq / Math.max(0.01, 1 - yNH3_vap_eq));
+    const F_NH3_liq = Math.max(0, pfr.Fout.NH3 - F_NH3_vap_eq);
+    const F_NH3_vap = pfr.Fout.NH3 - F_NH3_liq;
+
+    const vap = { N2: pfr.Fout.N2, H2: pfr.Fout.H2, NH3: F_NH3_vap, Ar: pfr.Fout.Ar };
+
+    const purgeFrac = state.purgePct / 100;
+    const targetRecycle = {
+      N2:  vap.N2  * (1 - purgeFrac),
+      H2:  vap.H2  * (1 - purgeFrac),
+      NH3: vap.NH3 * (1 - purgeFrac),
+      Ar:  vap.Ar  * (1 - purgeFrac)
+    };
+    const purgeStream = {
+      N2:  vap.N2  * purgeFrac,
+      H2:  vap.H2  * purgeFrac,
+      NH3: vap.NH3 * purgeFrac,
+      Ar:  vap.Ar  * purgeFrac
+    };
+
+    const alpha = 1 - Math.exp(-dtMin / 1.8);
+    state.recycle.N2  += alpha * (targetRecycle.N2  - state.recycle.N2);
+    state.recycle.H2  += alpha * (targetRecycle.H2  - state.recycle.H2);
+    state.recycle.NH3 += alpha * (targetRecycle.NH3 - state.recycle.NH3);
+    state.recycle.Ar  += alpha * (targetRecycle.Ar  - state.recycle.Ar);
+
+    // Energy Balances (kW)
+    const gamma = 1.38;
+    const etaComp = 0.78;
+    const W_fresh_kW = (state.Fmakeup * 1000 / 3600) * (gamma / (gamma - 1)) * R_GAS * 305 * (1 / etaComp) *
+      (Math.pow(state.P / 25, (gamma - 1) / gamma) - 1) / 1000;
+    const FrecTot = state.recycle.N2 + state.recycle.H2 + state.recycle.NH3 + state.recycle.Ar;
+    const dP_loop = pfr.dP_bar + 2.5;
+    const W_rec_kW = (FrecTot * 1000 / 3600) * (gamma / (gamma - 1)) * R_GAS * 310 * (1 / etaComp) *
+      (Math.pow(state.P / Math.max(10, state.P - dP_loop), (gamma - 1) / gamma) - 1) / 1000;
+
+    const COP = Math.max(1.1, 0.55 * Tcond_K / Math.max(15, 305 - Tcond_K));
+    const qCond_kW = (F_NH3_liq * 1000 / 3600) * 23350 / 1000 + (F_nonCond * 1000 / 3600) * 29 * Math.max(0, 35 - state.Tcond) / 1000;
+    const W_refrig_kW = qCond_kW / COP;
+    const steamCredit_kW = Math.max(0, (pfr.Tout_C - state.Tin) * FmixTot * 0.0085) * 0.35;
+
+    const prod_tpd = F_NH3_liq * 17.031 * 24 / 1000;
+    const prod_tph = prod_tpd / 24;
+    const netPower_kW = Math.max(0, W_fresh_kW + W_rec_kW + W_refrig_kW - steamCredit_kW);
+    const shaftGJ_per_t = prod_tph > 0.05 ? ((netPower_kW / 1000) * 3.6) / prod_tph : 99.9;
+    const totalSpecEnergy = 23.5 + shaftGJ_per_t;
+
+    // Economic Balances ($/day)
+    const revenueDay = prod_tpd * ECON.nh3PricePerTon;
+    const h2TonsDay = (fresh.H2 * SPECIES.H2.Mw * 24) / 1000;
+    const n2TonsDay = (fresh.N2 * SPECIES.N2.Mw * 24) / 1000;
+    const feedCostDay = h2TonsDay * ECON.h2CostPerTon + n2TonsDay * ECON.n2CostPerTon;
+    const utilCostDay = netPower_kW * 24 * ECON.elecCostPerKWh;
+    const sinterPenaltyDay = (1 - state.catHealth) * 1800;
+    const capexMaintDay = state.P * 8.0;
+    const fixedCostDay = ECON.baseFixedPerDay + capexMaintDay + cat.catCostDay + sinterPenaltyDay;
+
+    const totalCostDay = feedCostDay + utilCostDay + fixedCostDay;
+    const netProfitDay = revenueDay - totalCostDay;
+    const annualProfitM = (netProfitDay * 350) / 1e6;
+    const unitCost = prod_tpd > 0.5 ? totalCostDay / prod_tpd : null;
+    const marginPct = revenueDay > 10 ? (netProfitDay / revenueDay) * 100 : -100;
+
+    const eqLimit = solveEquilibriumConversion(state.Tin + 273.15, state.P, yMix, state.realGas);
+    const loopConvN2 = fresh.N2 > 0 ? Math.min(1, (F_NH3_liq * 0.5) / fresh.N2) : 0;
+
+    state.simMin += dtMin;
+    state.lastResult = {
+      fresh, mix, yMix, pfr, vap, purgeStream,
+      F_NH3_liq, prod_tpd, loopConvN2, eqLimit,
+      Pcond, totalSpecEnergy,
+      inertLoopPct: yMix.Ar * 100,
+      econ: {
+        revenueDay,
+        feedCostDay,
+        utilCostDay,
+        fixedCostDay,
+        totalCostDay,
+        netProfitDay,
+        annualProfitM,
+        unitCost,
+        marginPct
+      }
+    };
+  }
+
+  function convergeSteadyState() {
+    for (let i = 0; i < 40; i++) stepPlant(0.8);
+  }
+
+  // =========================================================================
+  // 4. ANIMATED PROCESS FLOW DIAGRAM (CANVAS)
+  // =========================================================================
+  const flowCanvas = document.getElementById("flowCanvas");
+  const flowCtx = flowCanvas.getContext("2d");
+
+  const UNITS = [
+    { id: "feed",       x: 0.09, y: 0.34, w: 78, h: 46, label: "📥 Makeup Feed" },
+    { id: "compressor", x: 0.25, y: 0.34, w: 76, h: 52, label: "🗜️ Syn Compressor" },
+    { id: "hx",         x: 0.42, y: 0.34, w: 74, h: 50, label: "🔥 FEHE Preheater" },
+    { id: "reactor",    x: 0.61, y: 0.34, w: 98, h: 72, label: "⚗️ Catalytic PFR" },
+    { id: "condenser",  x: 0.82, y: 0.34, w: 84, h: 66, label: "❄️ Flash Condenser" },
+    { id: "purge",      x: 0.56, y: 0.77, w: 86, h: 40, label: "💨 Purge & Recycle" }
+  ];
+
+  const particles = Array.from({ length: 95 }, (_, i) => ({
+    seg: i % 5,
+    t: Math.random(),
+    sp: ["N2", "H2", "H2", "H2", "NH3", "Ar"][i % 6],
+    offset: (Math.random() - 0.5) * 6
+  }));
+
+  let rotorAngle = 0;
+
+  function drawFlowsheet(dtSec) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = flowCanvas.getBoundingClientRect();
+    if (flowCanvas.width !== Math.round(rect.width * dpr) || flowCanvas.height !== Math.round(rect.height * dpr)) {
+      flowCanvas.width = Math.round(rect.width * dpr);
+      flowCanvas.height = Math.round(rect.height * dpr);
+    }
+    const W = rect.width, H = rect.height;
+    flowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    flowCtx.clearRect(0, 0, W, H);
+
+    const res = state.lastResult;
+    if (!res) return;
+
+    flowCtx.strokeStyle = "rgba(212,161,54,0.06)";
+    flowCtx.lineWidth = 1;
+    for (let x = 0; x < W; x += 28) {
+      flowCtx.beginPath(); flowCtx.moveTo(x, 0); flowCtx.lineTo(x, H); flowCtx.stroke();
+    }
+    for (let y = 0; y < H; y += 28) {
+      flowCtx.beginPath(); flowCtx.moveTo(0, y); flowCtx.lineTo(W, y); flowCtx.stroke();
+    }
+
+    const pos = {};
+    UNITS.forEach(u => { pos[u.id] = { cx: u.x * W, cy: u.y * H, ...u }; });
+
+    function drawPipe(pts, color, width = 6) {
+      flowCtx.beginPath();
+      flowCtx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) flowCtx.lineTo(pts[i][0], pts[i][1]);
+      flowCtx.strokeStyle = "#08101c";
+      flowCtx.lineWidth = width + 3;
+      flowCtx.lineJoin = "round";
+      flowCtx.stroke();
+      flowCtx.strokeStyle = color;
+      flowCtx.lineWidth = width;
+      flowCtx.stroke();
+    }
+
+    const segs = [
+      [[pos.feed.cx + 38, pos.feed.cy], [pos.compressor.cx - 38, pos.compressor.cy]],
+      [[pos.compressor.cx + 38, pos.compressor.cy], [pos.hx.cx - 37, pos.hx.cy], [pos.hx.cx + 37, pos.hx.cy], [pos.reactor.cx - 49, pos.reactor.cy]],
+      [[pos.reactor.cx + 49, pos.reactor.cy], [pos.condenser.cx - 42, pos.condenser.cy]],
+      [[pos.condenser.cx, pos.condenser.cy + 33], [pos.condenser.cx, pos.purge.cy], [pos.purge.cx + 43, pos.purge.cy], [pos.purge.cx - 43, pos.purge.cy], [pos.hx.cx, pos.purge.cy], [pos.hx.cx, pos.hx.cy + 25]],
+      [[pos.condenser.cx + 42, pos.condenser.cy + 14], [W * 0.94, pos.condenser.cy + 14], [W * 0.94, H * 0.78]]
+    ];
+
+    drawPipe(segs[0], "#2d4c75", 5);
+    drawPipe(segs[1], "#355d90", 6);
+    drawPipe(segs[2], res.pfr.Tout_C > 480 ? "#9e1b24" : "#2f647d", 6);
+    drawPipe(segs[3], "#27436b", 5);
+    drawPipe(segs[4], "#065f46", 5);
+    drawPipe([[pos.purge.cx, pos.purge.cy + 20], [pos.purge.cx, H * 0.94]], "#92400e", 4);
+
+    const speedFactor = state.running ? (0.28 + Math.min(1.1, state.Fmakeup / 900)) * (state.speed === 1 ? 1 : 1.7) : 0;
+    if (state.running) rotorAngle += dtSec * (2.5 + state.P / 60);
+
+    function samplePolyline(pts, t) {
+      let total = 0;
+      const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(l);
+        total += l;
+      }
+      let target = t * total;
+      for (let i = 0; i < lens.length; i++) {
+        if (target <= lens[i] || i === lens.length - 1) {
+          const u = lens[i] > 0 ? target / lens[i] : 0;
+          return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u];
+        }
+        target -= lens[i];
+      }
+      return pts[0];
+    }
+
+    const spColor = { N2: "#38bdf8", H2: "#f1f5f9", NH3: "#10b981", Ar: "#f59e0b" };
+    particles.forEach(p => {
+      p.t = (p.t + dtSec * speedFactor * (p.seg === 4 ? 0.65 : 0.42)) % 1;
+      let sp = p.sp;
+      if (p.seg === 0 && sp === "NH3") sp = "H2";
+      if (p.seg === 4) sp = "NH3";
+      const [px, py] = samplePolyline(segs[p.seg], p.t);
+      flowCtx.beginPath();
+      flowCtx.arc(px, py + (p.seg === 4 ? 0 : p.offset * 0.35), p.seg === 4 ? 3.2 : 2.6, 0, Math.PI * 2);
+      flowCtx.fillStyle = spColor[sp];
+      flowCtx.fill();
+    });
+
+    function drawUnitBox(u, drawInner) {
+      const x = u.cx - u.w / 2, y = u.cy - u.h / 2;
+      const selected = state.selectedUnit === u.id;
+      flowCtx.save();
+      flowCtx.fillStyle = selected ? "#281822" : "#121d2f";
+      flowCtx.strokeStyle = selected ? "#d4a136" : "#3a557c";
+      flowCtx.lineWidth = selected ? 2.4 : 1.4;
+      if (selected) {
+        flowCtx.shadowColor = "rgba(212,161,54,0.45)";
+        flowCtx.shadowBlur = 12;
+      }
+      flowCtx.beginPath();
+      flowCtx.roundRect(x, y, u.w, u.h, 8);
+      flowCtx.fill();
+      flowCtx.stroke();
+      flowCtx.restore();
+
+      if (drawInner) drawInner(u, x, y);
+
+      flowCtx.fillStyle = selected ? "#f0d58c" : "#e2e8f0";
+      flowCtx.font = "600 11px Inter, sans-serif";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(u.label, u.cx, y - 7);
+    }
+
+    drawUnitBox(pos.feed, u => {
+      flowCtx.fillStyle = "#e2e8f0";
+      flowCtx.font = "700 11px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(state.Fmakeup + " kmol/h", u.cx, u.cy + 4);
+    });
+
+    drawUnitBox(pos.compressor, u => {
+      flowCtx.save();
+      flowCtx.translate(u.cx, u.cy - 2);
+      flowCtx.rotate(rotorAngle);
+      flowCtx.strokeStyle = "#f0d58c";
+      flowCtx.lineWidth = 2;
+      for (let b = 0; b < 4; b++) {
+        flowCtx.rotate(Math.PI / 2);
+        flowCtx.beginPath(); flowCtx.moveTo(-11, 0); flowCtx.lineTo(11, 0); flowCtx.stroke();
+      }
+      flowCtx.restore();
+      flowCtx.fillStyle = "#f1f5f9";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(state.P + " bar", u.cx, u.cy + 20);
+    });
+
+    drawUnitBox(pos.hx, u => {
+      flowCtx.strokeStyle = "#f59e0b";
+      flowCtx.lineWidth = 1.8;
+      flowCtx.beginPath();
+      flowCtx.moveTo(u.cx - 22, u.cy + 8);
+      flowCtx.lineTo(u.cx - 8, u.cy - 8);
+      flowCtx.lineTo(u.cx + 8, u.cy + 8);
+      flowCtx.lineTo(u.cx + 22, u.cy - 8);
+      flowCtx.stroke();
+      flowCtx.fillStyle = "#fde68a";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(state.Tin + " °C", u.cx, u.cy + 20);
+    });
+
+    drawUnitBox(pos.reactor, (u, x, y) => {
+      const tNorm = Math.max(0, Math.min(1, (res.pfr.peakT_C - 300) / 280));
+      const grad = flowCtx.createLinearGradient(x + 8, y, x + u.w - 8, y);
+      grad.addColorStop(0, "rgba(56,189,248,0.28)");
+      grad.addColorStop(0.55, `rgba(${Math.round(180 + 75 * tNorm)}, ${Math.round(130 - 70 * tNorm)}, 40, 0.55)`);
+      grad.addColorStop(1, res.pfr.peakT_C > CATALYSTS[state.cat].sinterT ? "rgba(185,28,28,0.72)" : "rgba(16,185,129,0.42)");
+      flowCtx.fillStyle = grad;
+      flowCtx.fillRect(x + 8, y + 10, u.w - 16, u.h - 24);
+
+      flowCtx.strokeStyle = "rgba(255,255,255,0.28)";
+      flowCtx.lineWidth = 1.5;
+      flowCtx.beginPath();
+      flowCtx.moveTo(x + u.w * 0.36, y + 10); flowCtx.lineTo(x + u.w * 0.36, y + u.h - 14);
+      flowCtx.moveTo(x + u.w * 0.68, y + 10); flowCtx.lineTo(x + u.w * 0.68, y + u.h - 14);
+      flowCtx.stroke();
+
+      flowCtx.fillStyle = "#ffffff";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(`Peak ${res.pfr.peakT_C.toFixed(0)}°C | X ${(res.pfr.X_pass * 100).toFixed(1)}%`, u.cx, y + u.h - 4);
+    });
+
+    drawUnitBox(pos.condenser, (u, x, y) => {
+      const liqLevel = Math.min(1, res.prod_tpd / 220);
+      const liqH = (u.h - 18) * 0.55 * liqLevel;
+      flowCtx.fillStyle = "rgba(16,185,129,0.48)";
+      flowCtx.fillRect(x + 6, y + u.h - 6 - liqH, u.w - 12, liqH);
+      flowCtx.fillStyle = "#d1fae5";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(`${state.Tcond}°C | ${res.prod_tpd.toFixed(0)} t/d`, u.cx, u.cy + 4);
+    });
+
+    drawUnitBox(pos.purge, u => {
+      flowCtx.fillStyle = "#fde68a";
+      flowCtx.font = "700 10px JetBrains Mono, monospace";
+      flowCtx.textAlign = "center";
+      flowCtx.fillText(`Bleed ${state.purgePct.toFixed(1)}%`, u.cx, u.cy + 4);
+    });
+
+    const tx = W * 0.94 - 22, ty = H * 0.78;
+    flowCtx.fillStyle = "#064e3b";
+    flowCtx.strokeStyle = "#10b981";
+    flowCtx.lineWidth = 1.5;
+    flowCtx.beginPath();
+    flowCtx.roundRect(tx, ty, 44, 42, 6);
+    flowCtx.fill();
+    flowCtx.stroke();
+    flowCtx.fillStyle = "#a7f3d0";
+    flowCtx.font = "700 10px JetBrains Mono, monospace";
+    flowCtx.textAlign = "center";
+    flowCtx.fillText("🛢️ NH₃(l)", tx + 22, ty + 18);
+    flowCtx.fillStyle = "#ffffff";
+    flowCtx.fillText(res.prod_tpd.toFixed(0) + " t/d", tx + 22, ty + 32);
+
+    flowCtx.fillStyle = "#fbbf24";
+    flowCtx.font = "600 10px JetBrains Mono, monospace";
+    flowCtx.textAlign = "left";
+    flowCtx.fillText(`Purge Ar: ${res.purgeStream.Ar.toFixed(1)} kmol/h`, pos.purge.cx + 10, H * 0.94);
+
+    if (!state.running) {
+      flowCtx.fillStyle = "rgba(24, 28, 36, 0.72)";
+      flowCtx.strokeStyle = "rgba(212, 161, 54, 0.75)";
+      flowCtx.lineWidth = 1;
+      flowCtx.beginPath();
+      flowCtx.roundRect(14, H - 38, 178, 24, 6);
+      flowCtx.fill();
+      flowCtx.stroke();
+      flowCtx.fillStyle = "#f0d58c";
+      flowCtx.font = "700 11px Inter, sans-serif";
+      flowCtx.textAlign = "left";
+      flowCtx.fillText("⏸ PAUSED — Click ▶ Run", 24, H - 22);
+    }
+  }
+
+  flowCanvas.addEventListener("click", (e) => {
+    const rect = flowCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    for (const u of UNITS) {
+      const cx = u.x * rect.width, cy = u.y * rect.height;
+      if (Math.abs(mx - cx) <= u.w / 2 + 8 && Math.abs(my - cy) <= u.h / 2 + 8) {
+        state.selectedUnit = u.id;
+        updateInspector();
+        break;
+      }
+    }
+  });
+
+  // =========================================================================
+  // 5. TELEMETRY, ECONOMICS & STREAM INSPECTOR
+  // =========================================================================
+  function updateInspector() {
+    const res = state.lastResult;
+    if (!res) return;
+    const bar = document.getElementById("inspectorBar");
+
+    const unitMap = {
+      feed:       { name: "📥 Fresh Makeup Feed",       T: 35,                P: 25,               F: res.fresh },
+      compressor: { name: "🗜️ Synloop Compressor",      T: 110,               P: state.P,          F: res.fresh },
+      hx:         { name: "🔥 Feed-Effluent Preheater", T: state.Tin,         P: state.P,          F: res.mix },
+      reactor:    { name: "⚗️ Reactor Effluent",        T: res.pfr.Tout_C,    P: res.pfr.Pout_bar, F: res.pfr.Fout },
+      condenser:  { name: "❄️ Vapor Recycle Exit",      T: state.Tcond,       P: res.Pcond,        F: res.vap },
+      purge:      { name: "💨 Purge Bleed Vent",        T: state.Tcond,       P: res.Pcond,        F: res.purgeStream }
+    };
+    const u = unitMap[state.selectedUnit] || unitMap.reactor;
+    const Ftot = Math.max(1e-6, u.F.N2 + u.F.H2 + u.F.NH3 + u.F.Ar);
+
+    const cells = [
+      ["📍 Selected Stream", u.name],
+      ["🌡️ T / P", `${u.T.toFixed(1)} °C / ${u.P.toFixed(1)} bar`],
+      ["🌊 Total Molar Flow", `${Ftot.toFixed(1)} kmol/h`],
+      ["⚛️ N₂ / H₂ Mol%", `${(100 * u.F.N2 / Ftot).toFixed(1)}% / ${(100 * u.F.H2 / Ftot).toFixed(1)}%`],
+      ["🧪 NH₃ Mol%", `${(100 * u.F.NH3 / Ftot).toFixed(2)}%`],
+      ["🌫️ Argon Inert Mol%", `${(100 * u.F.Ar / Ftot).toFixed(2)}%`]
+    ];
+    bar.innerHTML = cells.map(([k, v]) => `
+      <div class="insp-cell">
+        <div class="insp-label">${k}</div>
+        <div class="insp-val mono">${v}</div>
+      </div>
+    `).join("");
+  }
+
+  function fmtCurrencySigned(val) {
+    const sign = val < 0 ? "-" : "+";
+    const abs = Math.abs(val);
+    if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(2)}k`;
+    return `${sign}$${abs.toFixed(0)}`;
+  }
+
+  function updateKPIs() {
+    const res = state.lastResult;
+    if (!res) return;
+
+    // Technical KPIs
+    document.getElementById("simClock").textContent = `⏱️ t = ${state.simMin.toFixed(1)} min`;
+    document.getElementById("kpiProd").textContent = `${res.prod_tpd.toFixed(1)} t/d`;
+    document.getElementById("kpiProdSub").textContent = `${res.F_NH3_liq.toFixed(1)} kmol/h liquid`;
+    document.getElementById("kpiConv").textContent = `${(res.pfr.X_pass * 100).toFixed(1)}% / ${(res.loopConvN2 * 100).toFixed(1)}%`;
+    document.getElementById("kpiEq").textContent = `Inlet Eq. Limit: ${(res.eqLimit * 100).toFixed(1)}%`;
+    document.getElementById("kpiEnergy").textContent = `${res.totalSpecEnergy.toFixed(2)} GJ/t`;
+    document.getElementById("kpiTemp").textContent = `Peak Bed: ${res.pfr.peakT_C.toFixed(0)} °C (Out ${res.pfr.Tout_C.toFixed(0)} °C)`;
+    document.getElementById("kpiCat").textContent = `${(state.catHealth * 100).toFixed(1)}%`;
+    document.getElementById("kpiInert").textContent = `Loop Ar: ${res.inertLoopPct.toFixed(1)}% | ΔP: ${res.pfr.dP_bar.toFixed(2)} bar`;
+
+    // Economic KPIs
+    const ec = res.econ;
+    const profitCard = document.getElementById("kpiProfitCard");
+    profitCard.className = "kpi-card " + (ec.netProfitDay >= 0 ? "profit-pos" : "profit-neg");
+    document.getElementById("kpiProfit").textContent = `${fmtCurrencySigned(ec.netProfitDay)} /d`;
+    const yrSign = ec.annualProfitM < 0 ? "-" : "+";
+    document.getElementById("kpiProfitSub").textContent = `Est. ${yrSign}$${Math.abs(ec.annualProfitM).toFixed(2)}M / yr (350d)`;
+
+    document.getElementById("kpiUnitCost").textContent = ec.unitCost !== null ? `$${ec.unitCost.toFixed(0)} /t` : "N/A";
+    document.getElementById("kpiUnitSub").textContent = `Margin: ${ec.marginPct.toFixed(1)}% (@ $${ECON.nh3PricePerTon}/t)`;
+
+    document.getElementById("kpiRev").textContent = `$${(ec.revenueDay / 1000).toFixed(1)}k /d`;
+    document.getElementById("kpiRevSub").textContent = `$${(ec.revenueDay / 24).toFixed(0)} /h gross sales`;
+
+    document.getElementById("kpiOpex").textContent = `$${(ec.totalCostDay / 1000).toFixed(1)}k /d`;
+    document.getElementById("kpiOpexSub").textContent = `Feed: $${(ec.feedCostDay / 1000).toFixed(1)}k | Util: $${(ec.utilCostDay / 1000).toFixed(1)}k`;
+
+    // Safety Alarms
+    const alarmBar = document.getElementById("alarmBar");
+    const alarmText = document.getElementById("alarmText");
+    const btnRestore = document.getElementById("btnRestoreCat");
+    const sinterT = CATALYSTS[state.cat].sinterT;
+
+    if (res.pfr.peakT_C > sinterT) {
+      alarmBar.className = "alarm-bar visible";
+      alarmText.textContent = `🔥 THERMAL SINTERING ALARM: Peak bed temp (${res.pfr.peakT_C.toFixed(0)}°C) exceeds ${sinterT}°C! Catalyst activity degrading!`;
+      btnRestore.style.display = "inline-flex";
+    } else if (state.Tin < 315 && res.pfr.X_pass < 0.03) {
+      alarmBar.className = "alarm-bar visible warn";
+      alarmText.textContent = `❄️ AUTOTHERMAL EXTINCTION: Bed inlet temperature (${state.Tin}°C) is too cold to sustain reaction kinetics.`;
+      btnRestore.style.display = state.catHealth < 0.99 ? "inline-flex" : "none";
+    } else if (res.inertLoopPct > 28) {
+      alarmBar.className = "alarm-bar visible warn";
+      alarmText.textContent = `⚠️ INERT BLANKETING: Argon reached ${res.inertLoopPct.toFixed(1)}% in the recycle loop. Increase Purge Bleed Ratio!`;
+      btnRestore.style.display = state.catHealth < 0.99 ? "inline-flex" : "none";
+    } else if (state.catHealth < 0.95) {
+      alarmBar.className = "alarm-bar visible warn";
+      alarmText.textContent = `⚠️ Catalyst partially sintered (${(state.catHealth * 100).toFixed(0)}% activity remaining).`;
+      btnRestore.style.display = "inline-flex";
+    } else {
+      alarmBar.className = "alarm-bar";
+      btnRestore.style.display = "none";
+    }
+
+    updateInspector();
+  }
+
+  // =========================================================================
+  // 6. CONTROL BINDINGS
+  // =========================================================================
+  const sliderConfigs = [
+    ["s-P",     "v-P",     "P",        v => `${v} bar`],
+    ["s-Tin",   "v-Tin",   "Tin",      v => `${v} °C`],
+    ["s-F",     "v-F",     "Fmakeup",  v => `${v} kmol/h`],
+    ["s-ratio", "v-ratio", "ratio",    v => `${v.toFixed(2)} : 1`],
+    ["s-Tcond", "v-Tcond", "Tcond",    v => `${v} °C`],
+    ["s-purge", "v-purge", "purgePct", v => `${v.toFixed(1)} %`],
+    ["s-inert", "v-inert", "inertPct", v => `${v.toFixed(2)} %`]
+  ];
+
+  sliderConfigs.forEach(([id, valId, key, fmt]) => {
+    const el = document.getElementById(id);
+    const valEl = document.getElementById(valId);
+    el.addEventListener("input", () => {
+      state[key] = parseFloat(el.value);
+      valEl.textContent = fmt(state[key]);
+      if (!state.running) {
+        stepPlant(0.05);
+        updateKPIs();
+      }
+    });
+  });
+
+  document.getElementById("sel-cat").addEventListener("change", e => {
+    state.cat = e.target.value;
+    if (!state.running) {
+      stepPlant(0.05);
+      updateKPIs();
+    }
+  });
+
+  document.getElementById("btnDefaultCtrl").addEventListener("click", () => {
+    Object.assign(state, DEFAULTS);
+    sliderConfigs.forEach(([id, valId, key, fmt]) => {
+      document.getElementById(id).value = state[key];
+      document.getElementById(valId).textContent = fmt(state[key]);
+    });
+    document.getElementById("sel-cat").value = state.cat;
+    if (!state.running) {
+      stepPlant(0.05);
+      updateKPIs();
+    }
+  });
+
+  const btnPlay = document.getElementById("btnPlay");
+  const liveDot = document.getElementById("liveDot");
+  btnPlay.addEventListener("click", () => {
+    state.running = !state.running;
+    btnPlay.textContent = state.running ? "⏸ Pause" : "▶ Run";
+    liveDot.classList.toggle("paused", !state.running);
+  });
+
+  const btnSpeed = document.getElementById("btnSpeed");
+  btnSpeed.addEventListener("click", () => {
+    state.speed = state.speed === 1 ? 5 : state.speed === 5 ? 20 : 1;
+    btnSpeed.textContent = `⏩ Speed: ${state.speed}×`;
+  });
+
+  document.getElementById("btnSteady").addEventListener("click", () => {
+    convergeSteadyState();
+    updateKPIs();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    state.recycle = { N2: 340, H2: 1020, NH3: 32, Ar: 45 };
+    state.catHealth = 1.0;
+    state.simMin = 0;
+    stepPlant(0.1);
+    updateKPIs();
+  });
+
+  document.getElementById("btnRestoreCat").addEventListener("click", () => {
+    state.catHealth = 1.0;
+    updateKPIs();
+  });
+
+  // =========================================================================
+  // 7. MAIN SIMULATION LOOP (STARTS PAUSED AT STEADY STATE)
+  // =========================================================================
+  convergeSteadyState();
+  state.simMin = 0;
+  updateKPIs();
+
+  let lastTs = performance.now();
+  let uiAccum = 0;
+
+  function frame(ts) {
+    const dtSec = Math.min(0.08, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (state.running) {
+      stepPlant(dtSec * 0.25 * state.speed);
+    }
+
+    drawFlowsheet(dtSec);
+
+    uiAccum += dtSec;
+    if (uiAccum >= 0.14) {
+      uiAccum = 0;
+      updateKPIs();
     }
     requestAnimationFrame(frame);
   }
 
-  function finishAnimation(onDone){
-    clockText.textContent = 'Shift complete (24h)';
-    clockPct.textContent = '100%';
-    hourNum.textContent = '24';
-    runBtn.disabled = false;
-    runBtn.textContent = 'RUN';
-    isRunning = false;
-    setFanSpin(false);
-    setTanksActive(false);
-    setPurgePuffing(false);
-    flicker(false);
-    factoryStatus.classList.add('idle');
-    factoryStatus.textContent = 'Idle';
-    onDone();
-  }
-
-  // ---------- RUN LOGIC ----------
-  function doRun(){
-    if (isRunning) return;
-    startAnimation(() => {
-      const r = computeModel(state.pressure, state.temperature, state.catalyst, state.flow, state.purge, state.cooling);
-      renderOutput(r);
-      logRun(r);
-    });
-  }
-
-  function renderOutput(r){
-    el('outYield').textContent = r.X_eq.toFixed(2);
-    el('outTime').textContent = r.t_eq >= 1440 ? '>24h' : r.t_eq.toFixed(2);
-    el('outTotal').textContent = r.Output;
-    el('outVarCost').textContent = fmtMoney2(r.varCost);
-    el('outRevenue').textContent = fmtMoney(Math.round(r.revenue));
-    el('outTotalCost').textContent = fmtMoney(Math.round(r.totalCostDollars));
-
-    const profitEl = el('outProfit');
-    profitEl.textContent = fmtMoney(Math.round(r.netProfit));
-    profitEl.classList.remove('pos','neg');
-    profitEl.classList.add(r.netProfit >= 0 ? 'pos' : 'neg');
-
-    const statusLabelMap = {
-      excellent: 'Excellent — Net Profit above $20,000/day',
-      good: 'Good — Net Profit above $10,000/day',
-      marginal: 'Marginal — Net Profit above $0/day',
-      loss: 'Loss — Net Profit at or below $0/day',
-      shutdown: 'Shutdown — Output is 0, loss equals Variable Cost + Fixed Cost/day'
-    };
-    profitBanner.className = 'profit-banner ' + r.status;
-    profitBanner.style.display = 'block';
-    profitBanner.textContent = statusLabelMap[r.status] + `  (Net Profit: ${fmtMoney(Math.round(r.netProfit))}/day)`;
-
-    const gaugePct = Math.max(0, Math.min(100, (r.Output / 300) * 100));
-    gaugeFill.style.width = gaugePct + '%';
-    let gaugeColor = 'var(--red)';
-    if (gaugePct > 60) gaugeColor = 'var(--green)';
-    else if (gaugePct >= 20) gaugeColor = 'var(--amber)';
-    gaugeFill.style.background = gaugeColor;
-  }
-
-  function logRun(r){
-    runHistory.unshift({
-      pressure: state.pressure, temperature: state.temperature, catalyst: state.catalyst,
-      flow: state.flow, purge: state.purge, cooling: state.cooling,
-      X_eq: r.X_eq, t_eq: r.t_eq, Output: r.Output, varCost: r.varCost,
-      totalCostDollars: r.totalCostDollars, netProfit: r.netProfit, status: r.status, timestamp: new Date()
-    });
-    renderResultsTable();
-  }
-
-  function renderResultsTable(){
-    if (runHistory.length === 0) {
-      resultsBody.innerHTML = '<tr><td colspan="14" style="text-align:center;color:var(--muted);">No runs yet.</td></tr>';
-      return;
-    }
-    resultsBody.innerHTML = runHistory.map((r, idx) => {
-      const n = runHistory.length - idx;
-      return `<tr class="status-${r.status}">
-        <td>${n}</td><td>${r.pressure}</td><td>${r.temperature}</td><td>${r.catalyst}</td>
-        <td>${r.flow}</td><td>${r.purge}%</td><td>${r.cooling}</td>
-        <td>${r.X_eq.toFixed(2)}</td><td>${r.t_eq >= 1440 ? '>24h' : r.t_eq.toFixed(2)}</td>
-        <td>${r.Output}</td><td>${fmtMoney2(r.varCost)}</td>
-        <td>${fmtMoney(Math.round(r.totalCostDollars))}</td>
-        <td>${fmtMoney(Math.round(r.netProfit))}</td>
-        <td><span class="status-pill ${r.status}">${r.status.toUpperCase()}</span></td>
-      </tr>`;
-    }).join('');
-  }
-
-  // ---------- RESET ----------
-  function doReset(){
-    state = Object.assign({}, defaults);
-    refreshLiveViews();
-    el('outYield').textContent = '0';
-    el('outTime').textContent = '0';
-    el('outTotal').textContent = '0';
-    el('outVarCost').textContent = '$0';
-    el('outRevenue').textContent = '$0';
-    el('outTotalCost').textContent = '$0';
-    const profitEl = el('outProfit');
-    profitEl.textContent = '$0';
-    profitEl.classList.remove('pos','neg');
-    profitBanner.style.display = 'none';
-    gaugeFill.style.width = '0%';
-    clockFill.style.width = '0%';
-    clockPct.textContent = '0%';
-    clockText.textContent = 'Idle — press RUN to start a 24h shift';
-    hourNum.textContent = '0';
-    factoryStatus.classList.add('idle');
-    factoryStatus.textContent = 'Idle';
-    setFanSpin(false);
-    setTanksActive(false);
-    setPurgePuffing(false);
-    flicker(false);
-    tankFill.style.height = '0%';
-  }
-
-  // ---------- MODAL ----------
-  function openResults(){ resultsModal.classList.add('open'); }
-  function closeResults(){ resultsModal.classList.remove('open'); }
-
-  resultsBtn.addEventListener('click', openResults);
-  el('closeResultsBtn').addEventListener('click', closeResults);
-  el('clearResultsBtn').addEventListener('click', () => { runHistory = []; renderResultsTable(); });
-  resultsModal.addEventListener('click', (e) => { if (e.target === resultsModal) closeResults(); });
-
-  runBtn.addEventListener('click', doRun);
-  resetBtn.addEventListener('click', doReset);
-
-  // ---------- KEYBOARD ----------
-  document.addEventListener('keydown', (e) => {
-    const tag = (e.target && e.target.tagName) || '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.key === 'Enter') { e.preventDefault(); doRun(); }
-    else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); doReset(); }
-  });
-
-  // ---------- INIT ----------
-  refreshLiveViews();
-
-  // Swap the rotating pump graphic to pump.png if it's present, without
-  // touching the rotating circle element or its spin animation.
-  (function probePumpImage(){
-    const testImg = new Image();
-    testImg.onload = () => document.body.classList.add('pump-img-ready');
-    testImg.onerror = () => { /* keep the default rotating blade graphic */ };
-    testImg.src = 'pump.png';
-  })();
-
-  (function probeReactorImage(){
-    const testImg = new Image();
-    testImg.onload = () => document.body.classList.add('reactor-img-ready');
-    testImg.onerror = () => { /* keep the default reactor chamber color */ };
-    testImg.src = 'reactor.jpeg';
-  })();
-
-  // ---------- SELF TEST ----------
-  function runSelfTests(){
-    const tests = [
-      { name:'Test 1', P:300, T:450, cat:'Regular',  Flow:13800, Purge:10, Cool:-100, expYield:4.27, expTime:5.78, expOutput:127, expProfit:8438 },
-      { name:'Test 2', P:400, T:450, cat:'Regular',  Flow:13800, Purge:10, Cool:-100, expYield:5.37, expTime:9.24, expOutput:176, expProfit:15913 },
-      { name:'Test 3', P:400, T:450, cat:'Improved', Flow:13800, Purge:10, Cool:-100, expYield:6.44, expTime:1.16, expOutput:197, expProfit:18894 },
-      { name:'Test 4', P:400, T:450, cat:'Highest',  Flow:13800, Purge:10, Cool:-100, expYield:8.05, expTime:0.05, expOutput:219, expProfit:20945 },
-      { name:'Test 5', P:300, T:500, cat:'Regular',  Flow:13800, Purge:10, Cool:-100, expYield:3.29, expTime:0.57, expOutput:104, expProfit:4681 },
-      { name:'Test 6', P:300, T:550, cat:'Regular',  Flow:13800, Purge:10, Cool:-100, expYield:2.44, expTime:0.07, expOutput:80,  expProfit:950 },
-      { name:'Test 7', P:350, T:450, cat:'Regular',  Flow:13800, Purge:5,  Cool:-100, expYield:4.88, expTime:7.45, expOutput:153, expProfit:13716 },
-      { name:'Test 8', P:350, T:450, cat:'Regular',  Flow:13800, Purge:10, Cool:-80,  expYield:4.88, expTime:7.45, expOutput:142, expProfit:12205 },
-    ];
-
-    console.log('%c=== Haber-Bosch Simulator Self-Test ===', 'color:#4fc3f7;font-weight:bold;');
-    console.log('Formulas are implemented exactly as specified. Tolerance: ±5 tons output, ±$500 profit.');
-    console.log('Note: some expected values in the provided spec do not reconcile exactly with the literal ' +
-                'formulas for off-reference-point cases (verified independently). Failures below on Output/Profit ' +
-                'for such cases are expected and are not implementation bugs — see chat response for details.');
-
-    let passCount = 0;
-    tests.forEach(t => {
-      const r = computeModel(t.P, t.T, t.cat, t.Flow, t.Purge, t.Cool);
-      const outputPass = Math.abs(r.Output - t.expOutput) <= 5;
-      const profitPass = Math.abs(r.netProfit - t.expProfit) <= 500;
-      const overallPass = outputPass && profitPass;
-      if (overallPass) passCount++;
-      const tag = overallPass ? '%cPASS' : '%cFAIL';
-      const color = overallPass ? 'color:#4caf50;font-weight:bold;' : 'color:#ef5350;font-weight:bold;';
-      console.log(
-        `${tag} ${t.name} | P=${t.P} T=${t.T} ${t.cat} Flow=${t.Flow} Purge=${t.Purge}% Cool=${t.Cool} ` +
-        `→ yield=${r.X_eq.toFixed(2)}% (exp ${t.expYield}) | t_eq=${r.t_eq.toFixed(2)}min (exp ${t.expTime}) | ` +
-        `output=${r.Output}t (exp ${t.expOutput}) | profit=$${Math.round(r.netProfit)} (exp $${t.expProfit})`,
-        color
-      );
-    });
-    console.log(`%cSelf-test complete: ${passCount}/${tests.length} passed within tolerance.`, 'color:#4fc3f7;font-weight:bold;');
-  }
-
-  runSelfTests();
-
+  requestAnimationFrame(frame);
 })();
 </script>
 </body>
